@@ -135,3 +135,31 @@ The Vizio V505-H9 remote is **IR-only** (manual-verified), LibreELEC 12.2 has a 
 regression, and HDMI-CEC needs a Pulse-Eight/pico-cec adapter. Kore over the HTTP event server is
 the only working input today.
 
+## 16. The phone agent is a frozen copy, not the host's agent
+
+`cline-telegram` runs `cline connect telegram` (CLI 3.0.74 on `node:24-slim`) on host networking,
+hub pinned to `127.0.0.1:25464` because the host's own hub owns 25463. It is a **separate
+configuration** from the host's `~/.cline`:
+
+- **Model is whatever the seed says, not the host's current pick.** `entrypoint.sh` seeds with
+  `cp -rn` (no-clobber) once, so on 2026-11-07 the host ran `cline-pass/deepseek-v4.1-flash-1017`
+  while the container ran **`cline-pass/glm-5.3-flash`** (provider `cline`, reasoning effort
+  medium, 30 s timeout).
+- The authority is `cline-telegram/state/.cline/data/settings/providers.json` →
+  `providers.cline.settings.model`. `data/globalState.json`'s `actMode*ModelId` keys contradict
+  it (`qwen3.7-plus`, `kimi-k3`, `grok-4-1-fast-non-reasoning`) and are ignored on this path.
+- Proof, and the only check worth running:
+  `grep -m2 'session.create.start_session.begin' cline-telegram/state/.cline/data/logs/hub-daemon.log`
+  → prints `"provider":"cline","model":"cline-pass/glm-5.3-flash"` per phone session. The session
+  json under `data/sessions/<id>/` repeats it in `provider`/`model`.
+- To change it: edit that `providers.json`, or pass `--model`/`--provider` (both exist on
+  `connect telegram`) in the entrypoint, then restart. Deleting `data/settings` re-seeds from the
+  host on the next boot.
+- **Its MCP servers never start.** `cline_mcp_settings.json` is seeded from the host and carries
+  host-only paths (`~/.nvm/versions/node/v24.18.1/bin/npx`; `--executablePath
+  /usr/bin/google-chrome-stable`), neither of which exists in `node:24-slim`. Missing MCP servers
+  fail silently — no log line, no error — so phone sessions have built-in tools only.
+- Secrets ride in **argv** (`-k <bot token>`, MCP `--api-key`), so they are readable in
+  `/proc/<pid>/cmdline`, `docker top` and the Engine-API inspect. Treat that output as sensitive.
+
+
