@@ -46,6 +46,12 @@ fi
 # --rpc-address: host networking shares the host netns, where the host's own
 # Cline Hub already binds 127.0.0.1:25463. Without this override the bridge
 # tries to "retire" the HOST's hub — never let it. Dedicated port 25464.
+#
+# --provider/--model PIN the agent's model here, in git. Without them the
+# connector resolves it from the state volume's providers.json, which is a
+# one-shot `cp -rn` seed taken on first boot and therefore silently drifts from
+# the host's model (it stayed on glm-5.3-flash while the host moved to
+# deepseek-v4.1-flash-1017). Invariants #16; see docs/plan.md phase 2.
 exec cline \
     --config "$CONFIG" \
     --data-dir "$CONFIG/data" \
@@ -54,5 +60,7 @@ exec cline \
     -k "$TELEGRAM_BOT_TOKEN" \
     --allowed-user-id "$TELEGRAM_USER_ID" \
     --mode act \
+    --provider cline \
+    --model cline-pass/deepseek-v4.1-flash-1017 \
     --rpc-address 127.0.0.1:25464 \
     --cwd /workspace
