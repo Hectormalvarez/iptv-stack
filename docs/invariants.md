@@ -138,28 +138,28 @@ the only working input today.
 ## 16. The phone agent is a frozen copy, not the host's agent
 
 `cline-telegram` runs `cline connect telegram` (CLI 3.0.74 on `node:24-slim`) on host networking,
-hub pinned to `127.0.0.1:25464` because the host's own hub owns 25463. It is a **separate
-configuration** from the host's `~/.cline`:
+hub pinned to `127.0.0.1:25464` because the host's own hub owns 25463. Its config is **its own
+copy**, not the host's `~/.cline`:
 
-- **Model is whatever the seed says, not the host's current pick.** `entrypoint.sh` seeds with
-  `cp -rn` (no-clobber) once, so on 2026-11-07 the host ran `cline-pass/deepseek-v4.1-flash-1017`
-  while the container ran **`cline-pass/glm-5.3-flash`** (provider `cline`, reasoning effort
-  medium, 30 s timeout).
-- The authority is `cline-telegram/state/.cline/data/settings/providers.json` →
-  `providers.cline.settings.model`. `data/globalState.json`'s `actMode*ModelId` keys contradict
-  it (`qwen3.7-plus`, `kimi-k3`, `grok-4-1-fast-non-reasoning`) and are ignored on this path.
-- Proof, and the only check worth running:
-  `grep -m2 'session.create.start_session.begin' cline-telegram/state/.cline/data/logs/hub-daemon.log`
-  → prints `"provider":"cline","model":"cline-pass/glm-5.3-flash"` per phone session. The session
-  json under `data/sessions/<id>/` repeats it in `provider`/`model`.
-- To change it: edit that `providers.json`, or pass `--model`/`--provider` (both exist on
-  `connect telegram`) in the entrypoint, then restart. Deleting `data/settings` re-seeds from the
-  host on the next boot.
+- **The model is pinned in `cline-telegram/entrypoint.sh`** — `--provider cline --model
+  cline-pass/deepseek-v4.1-flash-1017` — so it is visible in git and survives a re-seed. Before
+  2026-11-07 it was resolved from the state volume and silently stayed on
+  `cline-pass/glm-5.3-flash` while the host had moved to `deepseek-v4.1-flash-1017`: `entrypoint.sh`
+  seeds with `cp -rn` (no-clobber) **once**, so the volume never follows the host.
+- `cline-telegram/state/.cline/data/settings/providers.json` is a fallback only; it still records
+  the seeded `glm-5.3-flash` and is rewritten with the resolved model whenever a session starts.
+  `data/globalState.json`'s `actMode*ModelId` keys are ignored on this path.
+- Proof after any change: `docker logs cline-telegram | grep 'connected as'` →
+  `provider=cline model=cline-pass/deepseek-v4.1-flash-1017 tools=on`, and per session
+  `grep 'session.create.start_session.begin' …/logs/hub-daemon.log` plus the `model` column of
+  `…/data/db/sessions.db`. A **change only takes effect for sessions created after the restart**;
+  send `/clear` in the chat to force one.
 - **Its MCP servers never start.** `cline_mcp_settings.json` is seeded from the host and carries
   host-only paths (`~/.nvm/versions/node/v24.18.1/bin/npx`; `--executablePath
   /usr/bin/google-chrome-stable`), neither of which exists in `node:24-slim`. Missing MCP servers
   fail silently — no log line, no error — so phone sessions have built-in tools only.
 - Secrets ride in **argv** (`-k <bot token>`, MCP `--api-key`), so they are readable in
   `/proc/<pid>/cmdline`, `docker top` and the Engine-API inspect. Treat that output as sensitive.
+
 
 
