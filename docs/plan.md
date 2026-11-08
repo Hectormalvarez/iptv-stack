@@ -21,6 +21,12 @@ crontab backup entry **together with** `verify-stack.sh:108-110`; the `watchstat
 While in there, fix the two known dead EPG bindings (`#2086 US: ESPN USA HD`,
 `#4628 NCAAF 03: ESPNU`) — they are the same defect that made `#301` look broken.
 
+Also settle `cline-telegram`'s config (invariants #16): it still runs the one-shot seed's
+`cline-pass/glm-5.3-flash` while the host has moved on, and its two seeded MCP servers
+(`context7`, `chrome-devtools`) point at host-only binaries so they never spawn. Either pin the
+model explicitly in `entrypoint.sh` with `--model`/`--provider` (visible in git) or delete
+`state/.cline/data/settings` to re-seed, and drop the dead MCP entries.
+
 **Gate:** `./scripts/verify-stack.sh` → only the known coverage `FAIL`; `Player.Open` on a live
 channel returns `speed: 1`.
 
