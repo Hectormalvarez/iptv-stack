@@ -1272,6 +1272,44 @@ small container (`cline-telegram/Dockerfile` + `entrypoint.sh`) rather than cust
   cline-telegram`; connector detail in `cline-telegram/state/.cline/data/logs/`.
 - Session commands from the phone: `/clear` (fresh session), `/tools`, `/cwd <path>`.
 
+### What the agent in the container actually is (2026-11-07 census)
+
+- **Process tree** (all in the container, host netns): pid 1 `node /usr/local/bin/cline …
+  connect telegram -i … --mode act --rpc-address 127.0.0.1:25464 --cwd /workspace` → pid 17 the
+  real `cline` binary child → pid 43
+  `cline --cline-hub-daemon --host 127.0.0.1 --port 25464 --pathname /hub`. Image
+  `iptv-stack-cline-telegram` (`node:24-slim`, `npm i -g cline@3.0.74`, node **v24.22.2**),
+  uid 1000 + group 983 (host docker), no memory limit, ~680 MB cgroup in practice (hub 346 MB,
+  connector 195 MB).
+- **Model: `cline-pass/glm-5.3-flash`** — provider `cline` on the **cline-pass** tier, reasoning
+  *enabled / effort medium*, `timeout: 30000`. Verified three ways, because one is never enough:
+  `settings/providers.json` → `providers.cline.settings.model`; the hub's
+  `session.create.start_session.begin` events print `"provider":"cline","model":"cline-pass/glm-5.3-flash"`;
+  and every session json repeats it in `provider`/`model`/`metadata`. `$0` cost on both sessions
+  (5.47 M input / 19.8 k output / 5.2 M cache-read on the live one, `tools`+`spawn`+`teams` on).
+- **`globalState.json` is the WRONG file to read for this path.** It still says
+  `actModeClinePassModelId: cline-pass/qwen3.7-plus`, `actModeClineModelId: moonshotai/kimi-k3`,
+  `actModeApiModelId: grok-4-1-fast-non-reasoning` — none of which is what runs. The headless
+  CLI resolves the per-provider `settings.model` in `providers.json`; those `actMode*` keys are
+  editor/VS-Code-shaped leftovers. Trust `hub-daemon.log`.
+- **The state-volume config is a frozen seed, not a live mirror.** `entrypoint.sh` seeds with
+  `cp -rn` (no-clobber) *once*; afterwards the container keeps its own copy. On 2026-11-07 the
+  host had moved to `cline-pass/deepseek-v4.1-flash-1017` while the container stayed on
+  `glm-5.3-flash`. To change the container's model: edit
+  `cline-telegram/state/.cline/data/settings/providers.json` (or pass `--model`/`--provider` —
+  both flags exist on `connect telegram`) and restart; deleting `data/settings` re-seeds from the
+  host on next boot.
+- **Both MCP servers are dead in the container.** `cline_mcp_settings.json` is seeded from the
+  host and carries host absolute paths — `/home/hadev/.nvm/versions/node/v24.18.1/bin/npx` (the
+  image has only `/usr/local/bin/npx`) and `--executablePath /usr/bin/google-chrome-stable`
+  (absent from `node:24-slim`). So `context7` and `chrome-devtools` never spawn and phone sessions
+  have **no MCP tools** — only the built-in file/shell/tool set. Left as-is on purpose: they are
+  noise, not breakage (see progress.md).
+- **The bot token is in argv,** so it shows up in `/proc/<pid>/cmdline`, `docker top` and the
+  Engine API container inspect. Fine for a single-user host, but never paste that output into a
+  chat, issue or commit; rotate at @BotFather if it leaks. The same applies to the context7 API
+  key sitting in `cline_mcp_settings.json` args.
+
 ## Provider event streams (ZQAVO `:Nbc Sports NN` / `:Peacock Event NN`)
 
 The failover provider ships per-fixture event streams (soccer, NBA, PL, boxing, …) whose names
