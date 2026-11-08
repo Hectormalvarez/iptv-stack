@@ -74,12 +74,6 @@
   activeContext.
 
 ## Pending ⚠️
-- **Decide the `cline-telegram` model policy (2026-11-07 census).** The phone agent is pinned to
-  `cline-pass/glm-5.3-flash` from its own frozen state copy while the host moved to
-  `deepseek-v4.1-flash-1017`; either pin it explicitly (`--model`/`--provider` in
-  `entrypoint.sh`, so it is visible in git) or delete `state/.cline/data/settings` once to re-seed.
-  Also drop or repair the two seeded MCP servers — `context7` and `chrome-devtools` carry host
-  binary paths that don't exist in `node:24-slim`, so they silently never start.
 - **Same dead-EPG rot on the ESPN siblings (2026-11-07):** #304 `US: ESPN USA HD` (id 2086) and
   #2401 `NCAAF 03: ESPNU` (id 4628) are still bound to `EPGData 1200` (0 upcoming programmes), so
   their guide is blank exactly like #301 was before the 8716 re-binding. #304 needs a decision on

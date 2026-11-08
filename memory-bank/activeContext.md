@@ -1,25 +1,5 @@
 # Active Context (2026-11-07)
 
-## 2026-11-07 (Sat ~15:10 CST): what is the phone agent, and which model?
-- **Question:** "check into the agent running in the container and what model it runs."
-- **Answer:** `cline-telegram` (image `iptv-stack-cline-telegram`, `cline@3.0.74` on
-  `node:24-slim`, host networking, hub `127.0.0.1:25464`, up since 15:23 UTC) runs
-  `cline connect telegram -i --mode act --cwd /workspace` → child `cline` → `--cline-hub-daemon`.
-  It runs **`cline-pass/glm-5.3-flash`** (provider `cline`, cline-pass tier, reasoning effort
-  medium, 30 s timeout, $0). Proven by `hub-daemon.log` session.create events, both session
-  jsons, and `providers.json`; 258 request references to that id across the two sessions.
-- **Two traps found:** `globalState.json` advertises three *different* models
-  (`qwen3.7-plus`, `kimi-k3`, `grok-4-1-fast-non-reasoning`) that are not in use — the headless
-  CLI reads `providers.<provider>.settings.model`. And the state volume is a **one-shot `cp -rn`
-  seed**, so the container does NOT follow the host (host: `deepseek-v4.1-flash-1017`).
-- **Both seeded MCP servers are dead** in the container (host-only binary paths:
-  `~/.nvm/.../npx`, `/usr/bin/google-chrome-stable`) — no MCP tools for phone sessions, silently.
-- **Secret hygiene note:** the bot token rides in argv, so it is visible to `ps`/Engine-inspect.
-  Never echo that output; rotate at @BotFather if it leaked.
-- Written up in `docs/reference.md` (*What the agent in the container actually is*), the
-  `techContext.md` table and `systemPatterns.md`.
-
-
 ## 2026-11-07 (Sat ~15:05 CST): live-stream census — "what's available live right now"
 - **Request:** "check what's available live right now on the streams". Read-only census + short
   ffmpeg probes; nothing wired, nothing tuned.

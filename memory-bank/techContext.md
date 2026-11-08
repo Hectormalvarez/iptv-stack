@@ -55,19 +55,3 @@ To run things in containers use `scripts/doexec.js` (talks to `/var/run/docker.s
 via the Engine API v1.52):
 `node scripts/doexec.js dispatcharr python manage.py shell -c '<django snippet>'`
 It demuxes the docker exec stream, so stdout of the inner command comes back verbatim.
-
-## Agent container (`cline-telegram`, censused 2026-11-07)
-| | |
-|---|---|
-| Image | `iptv-stack-cline-telegram` — `node:24-slim` + `npm i -g cline@3.0.74` (node 24.22.2 inside) |
-| Runs as | uid 1000, group 983 (host docker), `network_mode: host`, hub on `127.0.0.1:25464` |
-| Entry | `cline … connect telegram -i --mode act --cwd /workspace` (pid 1 → cline pid 17 → hub pid 43) |
-| **Model** | **`cline-pass/glm-5.3-flash`**, provider `cline` (cline-pass tier), reasoning medium, 30 s timeout |
-| Set in | `cline-telegram/state/.cline/data/settings/providers.json` → `providers.cline.settings.model` |
-| Not set in | `data/globalState.json`'s `actMode*ModelId` keys — stale leftovers, ignored by this path |
-| MCP | configured (`context7`, `chrome-devtools`) but **both fail to spawn**: host absolute paths |
-| Cost | $0 (cline-pass subscription) |
-
-Verify from the hub log, not the config:
-`node scripts/doexec.js cline-telegram sh -lc "grep -m2 model /state/.cline/data/logs/hub-daemon.log"`.
-Full detail: `docs/reference.md` → *What the agent in the container actually is*.

@@ -67,23 +67,6 @@
 - **Slot-timestamp timezone math: US slot names are ET → UTC = +5 h (CST is UTC−6 after DST);
   `AU (STAN…)`/AEDT names → UTC = −11 h.** Getting the sign backwards drops the whole US
   afternoon window from a census and drags tomorrow-morning ET rows into "tonight".
-- **The `cline-telegram` container's config is a frozen seed — the host's `~/.cline` does not
-  flow into it after first boot.** `entrypoint.sh` seeds with `cp -rn` (no-clobber), so on
-  2026-11-07 the host had moved to `cline-pass/deepseek-v4.1-flash-1017` while the container kept
-  `cline-pass/glm-5.3-flash`. Consequently: (a) never assume "the agent uses whatever my host
-  uses"; (b) change it in the state volume's `settings/providers.json` or via
-  `connect telegram --model`, then restart; (c) read the *model actually used* from
-  `logs/hub-daemon.log`'s `session.create.start_session.begin` lines and the session json —
-  `globalState.json`'s `actMode*ModelId` keys contradict reality (they are editor-shaped
-  leftovers, and `providers.<provider>.settings.model` wins).
-- **Seeded MCP settings carry host absolute paths and die in the container.** Both servers
-  (`context7` via `/home/hadev/.nvm/.../npx`, `chrome-devtools` via `/usr/bin/google-chrome-stable`)
-  point at binaries that exist only on the host, so no MCP tools are available to phone sessions.
-  A missing MCP server fails silently — zero log lines, zero errors — so if a Telegram session
-  "can't use context7" that is why, not a permission problem.
-- **Anything passed as a CLI flag is world-readable via `/proc/*/cmdline`.** The bridge passes
-  `-k <bot token>` and the MCP config passes an API key in args, so container/host `ps` output
-  contains secrets. Treat `docker top cline-telegram` / Engine-API inspect output as sensitive.
 - **EAGLE4K now exists as M3U account id 4 with 0 streams** (staged swap beneficiary per decision
   #32) — account created but not synced as of 2026-11-07.
 - **An empty guide on a perfectly healthy channel is an EPG *binding* bug, not a provider fault.**
