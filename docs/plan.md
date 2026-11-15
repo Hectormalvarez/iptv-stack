@@ -71,11 +71,12 @@ docker ps --filter name=dispatcharr --filter name=jellyfin
 # profile + EPG (read-only)
 ./scripts/verify-stack.sh
 
-# does the box actually play? (JSON-RPC)
+# does the box actually play? (JSON-RPC; the box is DHCP, so resolve it every session)
+KODI=$(getent hosts k5320.lan | awk '{print $1}')
 curl -s -u kodi:kodi -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","method":"Player.GetProperties",
        "params":{"playerid":1,"properties":["speed","live"]},"id":1}' \
-  http://192.168.1.182:8080/jsonrpc
+  "http://${KODI}:8080/jsonrpc"
 
 # is a feed really live? one decoded frame, then LOOK at it
 ffmpeg -y -ss 5 -i http://localhost:9191/proxy/ts/stream/<hash> -frames:v 1 /tmp/f.jpg

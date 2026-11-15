@@ -43,6 +43,6 @@ runbook only. Do not extend them, and do not add session logs anywhere in this r
 - Host has `docker`, `node`, `python3` (pyenv) and `sqlite3`. **No `.venv/` in this repo** — if one
   is ever created, prefix Python commands with `.venv/bin/` from then on.
 - Containers: `dispatcharr` (host net, :9191), `jellyfin` (host net, :8096), `cline-telegram`.
-- Kodi box: `k5320.lan` → **192.168.1.182** (DHCP — re-resolve each session), JSON-RPC on :8080 as
-  `kodi:kodi`.
+- Kodi box: `k5320.lan` (**DHCP — re-resolve every session**; it resolved to `.181` on 2026-11-15
+  after the `.182` lease expired), JSON-RPC on :8080 as `kodi:kodi`.
 
