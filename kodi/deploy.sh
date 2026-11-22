@@ -1,7 +1,7 @@
 #!/bin/sh
 # Deploy the Kodi-side config files in this directory to the LibreELEC box.
 #
-#   ./kodi/deploy.sh [host]        # host defaults to 192.168.1.181
+#   ./kodi/deploy.sh [host]        # host defaults to k5320.lan (the box is DHCP, so resolve by name)
 #
 # Files deployed:
 #   advancedsettings.xml -> /storage/.kodi/userdata/advancedsettings.xml   (read only at Kodi start)
@@ -11,7 +11,7 @@
 # settings) is applied through JSON-RPC / addon settings and documented in ../docs/reference.md.
 set -eu
 
-HOST="${1:-192.168.1.181}"
+HOST="${1:-k5320.lan}"
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 USERDIR=/storage/.kodi/userdata
 
