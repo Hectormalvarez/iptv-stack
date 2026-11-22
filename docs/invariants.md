@@ -123,6 +123,24 @@ under a live hostname and is staged, not yet synced.
 - Boots **straight into the guide** (`lookandfeel.startupwindow = 10702`).
 - Playlist refresh every 10 min. **Do not** toggle `pvr.iptvsimple` to force a reload — it wedges
   the player; wait for the timer or restart the box.
+
+  **Reloading the guide — the only two triggers are the addon's own timer and a Kodi restart.**
+  JSON-RPC cannot force one: `JSONRPC.Introspect` on namespace `PVR` lists
+  `GetBroadcasts/GetChannels/GetProperties/GetClients/Scan/...` and nothing that re-imports, and
+  `PVR.GetClients` reports `supportsepg: true` with `supportschannelscan: false`; namespace
+  `Addons` exposes only `SetAddonEnabled` — the banned toggle. With SSH keys absent
+  (`ssh root@k5320.lan` → `Permission denied (publickey,password,keyboard-interactive)`,
+  2026-11-22) the usable lever is `System.Reboot`: the box went unreachable for ≥28 s and returned
+  on the **same DHCP lease** with `PVR.GetProperties.available = true`.
+  The local `Epg*.db` under `/storage/.kodi/userdata/Database` is what a full rebuild deletes; the
+  `Epg16.db` name in `reference.md:200` is **unverified** on 21.3 — `special://database` is not
+  reachable over JSON-RPC (`Files.GetDirectory` → `Invalid params`), so read the real name on the box.
+- A guide refresh is not a guide fix. Measured 2026-11-22: the box already held exactly what the
+  server served (`/output/epg/Kodi` vs `PVR.GetBroadcasts`) — `#101` both to 11-25 06:34, `#301`
+  both to 11-23 12:00, `#3192` both to 11-25 13:00 — and a restart changed nothing. Blank rows are
+  **absent at the source**, not stale: `remap-epg.py` dry run proposes 0 rebinds / 0 unbinds for
+  the 6 real ones (`#309`, `#311`, `#313`, `#317`, `#2941`, `#3192`); the other 9 are expired event
+  slots (§7). Diagnose before refreshing.
 - Keymap: `←`/`→` = channel down/up (there is no catchup, so step-back is useless).
 - Audio stays **PCM** (HDMI sink is stereo `AE_DEVTYPE_PCM`; bitstreaming only breaks volume
   control).
