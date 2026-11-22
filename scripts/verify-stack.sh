@@ -2,7 +2,7 @@
 # Read-only health check for the iptv-stack. It never writes to Dispatcharr, Jellyfin or Kodi.
 #
 #   ./scripts/verify-stack.sh
-#   KODI_HOST=root@192.168.1.181 ./scripts/verify-stack.sh   # adds the client checks
+#   KODI_HOST=root@k5320.lan ./scripts/verify-stack.sh   # adds the client checks
 #
 # Why: the curated lineup and the EPG matching are the fragile parts of this stack. A provider
 # re-sync can renumber channels or drop EPG bindings without anything visibly breaking, so this
