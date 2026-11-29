@@ -1,6 +1,7 @@
 # Rewrite plan
 
-**Status:** Phase 1 (documentation) in review. Phase 2 not started.
+**Status:** Phase 2 (strip) in progress — dead scripts and the watchstate service deleted
+2026-11-29; gate not yet run. The full contract lives in [scope.md](scope.md).
 
 | Phase | Goal | Exit criteria |
 |---|---|---|
@@ -13,23 +14,30 @@
 
 ## Phase 2 — strip
 
-Delete per `inventory.md`: `configure-event-epg.py`, `add-wnba-events.py`,
+**Done 2026-11-29** (`2ba018f`): the dead scripts — `configure-event-epg.py`, `add-wnba-events.py`,
 `pick-xtream-categories.py`, `write-xtream-library-config.sh`, the three `watch-*.sh`,
-`cec-vizio-bringup.sh`, `install-arctic-fuse3.sh`, `doexec.js`, `scripts/__pycache__/`; the 04:15
-crontab backup entry **together with** `verify-stack.sh:108-110`; the `watchstate` service.
+`cec-vizio-bringup.sh`, `install-arctic-fuse3.sh`, `doexec.js`, `scripts/__pycache__/` — plus the
+`watchstate` service and the `media-net` network.
 
-While in there, fix the two known dead EPG bindings (`#2086 US: ESPN USA HD`,
-`#4628 NCAAF 03: ESPNU`) — they are the same defect that made `#301` look broken.
+**Key-based ssh to the box — done 2026-11-29.** One `ssh-copy-id` with an out-of-band password
+(the password is recorded nowhere in the repo). Proof: `ssh -o BatchMode=yes root@k5320.lan
+hostname` → `k5320`, and `/storage/.kodi/userdata/Database/Epg16.db` confirmed on the box.
+Invariant #14 is updated accordingly. Consequences: the gate below runs with the client checks
+enabled, and Phase 5 gains a non-interactive `deploy.sh` push.
 
-Also finish `cline-telegram`'s config (invariants #16): the **model is settled** — pinned in
-`entrypoint.sh` as `--provider cline --model cline-pass/deepseek-v4.1-flash-1017`, rebuilt and
-restarted 2026-11-08 — but its two seeded MCP servers (`context7`, `chrome-devtools`) still point
-at host-only binaries (`~/.nvm/.../npx`, `/usr/bin/google-chrome-stable`) so they never spawn.
-Drop them from the image's seed, or install the binaries; either way stop shipping entries that
-fail silently.
+**Remaining:**
 
-**Gate:** `./scripts/verify-stack.sh` → only the known coverage `FAIL`; `Player.Open` on a live
-channel returns `speed: 1`.
+1. The 04:15 backup crontab entry **together with** `verify-stack.sh:108-110` — one commit.
+2. The two known dead EPG bindings (`#2086 US: ESPN USA HD`, `#4628 NCAAF 03: ESPNU`) — the same
+   defect that made `#301` look broken.
+3. `cline-telegram`'s two seeded MCP servers (`context7`, `chrome-devtools`) still point at
+   host-only binaries (`~/.nvm/.../npx`, `/usr/bin/google-chrome-stable`) so they never spawn
+   (invariants #16). Drop them from the seed or install the binaries; stop shipping entries that
+   fail silently. The model half is settled — pinned in `entrypoint.sh` as
+   `cline-pass/deepseek-v4.1-flash-1017`, rebuilt and restarted 2026-11-08.
+
+**Gate:** `KODI_HOST=root@k5320.lan ./scripts/verify-stack.sh` → only the known coverage `FAIL`;
+`Player.Open` on a live channel returns `speed: 1`.
 
 ## Phase 3 — adopt, one at a time
 
@@ -55,12 +63,17 @@ First action is `lineup_preview`: a read-only diff of "what the YAML says" versu
 profile currently is". Until that diff is empty, nothing writes.
 
 **Gate:** empty preview diff, plus `lineup_apply` on a rebuilt profile leaving the box with the same
-24 groups and the same channel numbers it shows today.
+24 groups and the same channel numbers it shows today — checked on the box over ssh (key-based
+since 2026-11-29).
 
 ## Phase 5 — retire
 
 Delete `memory-bank/` and `docs/reference.md`, rewrite `README.md` around `docs/`, and update
 `.clinerules` to the ADR + `plan.md` discipline instead of the session log.
+
+Move `sync-vod.sh` and `kodi/deploy.sh` into `ops/` (`architecture.md`'s target layout) —
+`deploy.sh` becomes a non-interactive ssh push now that key-based `root@k5320.lan` is restored
+(invariant #14, 2026-11-29).
 
 ## Verification commands that actually mean something
 
