@@ -5,6 +5,7 @@ narrative history**. Decisions live in `../adr/`, current state lives in `plan.m
 
 | Doc | Answers |
 |---|---|
+| [scope.md](scope.md) | The rewrite contract: every deliverable (including done ones), non-goals, gates, current position |
 | [platform.md](platform.md) | What Dispatcharr 0.30.0 already gives us — REST API, plugin system, event bus, plugin store |
 | [architecture.md](architecture.md) | What we are building, and where each kind of code is allowed to live |
 | [inventory.md](inventory.md) | What exists today: line counts, disposition, old → new mapping |
