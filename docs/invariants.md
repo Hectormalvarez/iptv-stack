@@ -129,20 +129,25 @@ under a live hostname and is staged, not yet synced.
   `GetBroadcasts/GetChannels/GetProperties/GetClients/Scan/...` and nothing that re-imports, and
   `PVR.GetClients` reports `supportsepg: true` with `supportschannelscan: false`; namespace
   `Addons` exposes only `SetAddonEnabled` — the banned toggle. With SSH keys absent
-  (`ssh root@k5320.lan` → `Permission denied (publickey,password,keyboard-interactive)`,
-  2026-11-22) the usable lever is `System.Reboot`: the box went unreachable for ≥28 s and returned
-  on the **same DHCP lease** with `PVR.GetProperties.available = true`.
+  (2026-11-22: `ssh root@k5320.lan` → `Permission denied (publickey,password,keyboard-interactive)`)
+  the usable lever was `System.Reboot`: the box went unreachable for ≥28 s and returned
+  on the **same DHCP lease** with `PVR.GetProperties.available = true`. **Keys restored
+  2026-11-29** (one `ssh-copy-id` with an out-of-band password; the password is recorded nowhere
+  in the repo), so `ssh root@k5320.lan systemctl reboot` is a second, scriptable way to pull the
+  same lever.
   The local `Epg*.db` under `/storage/.kodi/userdata/Database` is what a full rebuild deletes; the
-  `Epg16.db` name in `reference.md:200` is **unverified** on 21.3 — `special://database` is not
-  reachable over JSON-RPC (`Files.GetDirectory` → `Invalid params`), so read the real name on the box.
-- **There is no non-interactive path onto the box's filesystem from this host.** Probed 2026-11-22:
-  Kodi's `Files` namespace is `GetDirectory/GetFileDetails/GetSources/PrepareDownload/SetFileDetails`
-  — no `Files.WriteFile`; Samba on 139/445 answers but requires SMB3 encryption
+  name is **`Epg16.db`, verified on the box 2026-11-29** (`ssh root@k5320.lan ls
+  /storage/.kodi/userdata/Database`) — `reference.md:200` was right. `special://database` itself is
+  not reachable over JSON-RPC (`Files.GetDirectory` → `Invalid params`).
+- **Key-based ssh as root is the non-interactive path onto the box** (restored 2026-11-29: one
+  `ssh-copy-id -i ~/.ssh/id_ed25519.pub root@k5320.lan`, password supplied out of band and
+  recorded nowhere in the repo). Until then there was none — probed 2026-11-22: Kodi's `Files`
+  namespace is `GetDirectory/GetFileDetails/GetSources/PrepareDownload/SetFileDetails` — no
+  `Files.WriteFile`; Samba on 139/445 answers but requires SMB3 encryption
   (`SMB2_SESSION_FLAG_ENCRYPT_DATA`) while its negotiate response carries no encryption context, so
   `smbprotocol` cannot open a session (`cipher None`, `supports_encryption False`) and libcurl only
-  speaks SMB1 (`curl: (7) Could not connect`). NFS `2049` is closed. Installing a key is therefore
-  one manual password entry — `ssh-copy-id -i ~/.ssh/id_ed25519.pub root@k5320.lan` — not something
-  a session can do for itself.
+  speaks SMB1 (`curl: (7) Could not connect`). NFS `2049` is closed. Those probes stay as the
+  record of why JSON-RPC, Samba and NFS could not carry files.
 - A guide refresh is not a guide fix. Measured 2026-11-22: the box already held exactly what the
   server served (`/output/epg/Kodi` vs `PVR.GetBroadcasts`) — `#101` both to 11-25 06:34, `#301`
   both to 11-23 12:00, `#3192` both to 11-25 13:00 — and a restart changed nothing. Blank rows are
