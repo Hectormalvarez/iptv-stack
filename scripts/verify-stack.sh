@@ -18,7 +18,7 @@ warn() { printf '  WARN  %s\n' "$1"; }
 fail() { printf '  FAIL  %s\n' "$1"; FAIL=1; }
 
 echo "== containers"
-for c in dispatcharr jellyfin watchstate; do
+for c in dispatcharr jellyfin; do
     if docker ps --format '{{.Names}}' | grep -qx "$c"; then ok "$c running"; else fail "$c not running"; fi
 done
 

@@ -70,24 +70,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # Watch-state sync: keeps Jellyfin watched/progress state in sync
-  # (multi-user, webhook + scheduled import). WebUI: http://localhost:8081
-  # First run: create system user in the UI, then add Jellyfin backend
-  # (two-way sync) and point Jellyfin webhooks at http://watchstate:8081/ws/{key}
-  watchstate:
-    image: ghcr.io/arabcoders/watchstate:latest
-    container_name: watchstate
-    restart: unless-stopped
-    user: "1000:1000"
-    ports:
-      - "8081:8080"
-    volumes:
-      - ./watchstate/data:/config
-    environment:
-      - TZ=America/Chicago
-    networks:
-      - media-net
-
   # Cline <-> Telegram bridge: Telegram messages to the bot become headless
   # Cline sessions with cwd=/workspace, so the stack can be driven (and
   # debugged, and changed) from a phone. Token + allowed user id come from
@@ -125,9 +107,3 @@ services:
     environment:
       - TZ=America/Chicago
     stop_grace_period: 30s
-
-networks:
-  # Dispatcharr and Jellyfin now run on host networking; only watchstate is left here.
-  media-net:
-    name: media-net
-    driver: bridge
