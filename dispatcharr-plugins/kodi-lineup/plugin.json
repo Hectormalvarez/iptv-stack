@@ -1,11 +1,13 @@
 {
   "name": "kodi-lineup",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Curated-lineup policy for the Kodi profile: duplicate resolution, numbering, EPG binding rules, event-slot rules. The one hand-written plugin - everything here is policy that is ours (adr/0001).",
   "author": "iptv-stack",
   "license": "MIT",
   "min_dispatcharr_version": "v0.20.0",
-  "capabilities": ["filesystem_write"],
+  "capabilities": [
+    "filesystem_write"
+  ],
   "fields": [
     {
       "id": "_section_about",
@@ -18,7 +20,7 @@
     {
       "id": "profile_status",
       "label": "Profile Status",
-      "button_label": "📊 Profile Status",
+      "button_label": "\ud83d\udcca Profile Status",
       "description": "Counts for the Kodi profile: members, groups, parked, duplicate-name pairs. Read-only.",
       "button_variant": "outline",
       "button_color": "blue"
@@ -26,7 +28,7 @@
     {
       "id": "dedupe_report",
       "label": "Duplicates Report (dry run)",
-      "button_label": "👥 Duplicates Report",
+      "button_label": "\ud83d\udc65 Duplicates Report",
       "description": "Find channels sharing a name inside one profile group; recommend which twin to keep (lowest number wins). Writes a CSV, changes nothing.",
       "button_variant": "outline",
       "button_color": "blue"
@@ -34,7 +36,7 @@
     {
       "id": "dedupe_apply",
       "label": "Apply Dedupe",
-      "button_label": "👥 Apply Dedupe",
+      "button_label": "\ud83d\udc65 Apply Dedupe",
       "description": "Disable the membership of every duplicate twin (keep rule: lowest channel number). Channels are not deleted. Approved 2026-11-30 - see adr/0004.",
       "button_variant": "filled",
       "button_color": "orange"
@@ -42,10 +44,18 @@
     {
       "id": "dedupe_cleanup",
       "label": "Cleanup Removed Twins",
-      "button_label": "🧹 Cleanup Twins",
+      "button_label": "\ud83e\uddf9 Cleanup Twins",
       "description": "Move channels that duplicate an enabled member (same name, same group) but are not profile members into the Removed Duplicates group. Completes the dedupe for name-keyed tooling.",
       "button_variant": "filled",
       "button_color": "orange"
+    },
+    {
+      "id": "lineup_preview",
+      "label": "Lineup Preview (dry run)",
+      "button_label": "\ud83d\udccb Lineup Preview",
+      "description": "Resolve lineup.yml picks and event slots against the live catalog; diff vs current occupants. Read-only.",
+      "button_variant": "outline",
+      "button_color": "blue"
     }
   ]
 }

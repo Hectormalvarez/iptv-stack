@@ -16,6 +16,8 @@ import os
 from collections import defaultdict
 from datetime import datetime, timezone
 
+import yaml
+
 from apps.channels.models import (
     Channel,
     ChannelGroup,
@@ -23,6 +25,9 @@ from apps.channels.models import (
     ChannelProfileMembership,
     ChannelStream,
 )
+
+import names as names_mod
+import policy as policy_mod
 
 LOG_PREFIX = "[kodi-lineup]"
 PROFILE_NAME = "Kodi"
@@ -75,6 +80,20 @@ class Plugin:
                            "lowest channel number). Channels are not deleted. Approved "
                            "2026-11-30 - see adr/0004.",
         },
+        {
+            "id": "dedupe_cleanup",
+            "label": "Cleanup Removed Twins",
+            "description": "Move channels that duplicate an enabled member (same name, "
+                           "same group) but are not profile members into the Removed "
+                           "Duplicates group.",
+        },
+        {
+            "id": "lineup_preview",
+            "label": "Lineup Preview (dry run)",
+            "description": "Resolve lineup.yml's picks and event slots against the live "
+                           "catalog via the scoring policy, and diff the result against "
+                           "the profile's current occupants. Read-only.",
+        },
     ]
 
     # ------------------------------------------------------------------
@@ -90,6 +109,8 @@ class Plugin:
             return self.dedupe_apply(logger)
         if action == "dedupe_cleanup":
             return self.dedupe_cleanup(logger)
+        if action == "lineup_preview":
+            return self.lineup_preview(logger)
         return {"status": "error", "message": "unknown action: %s" % action}
 
     # ------------------------------------------------------------------
@@ -202,6 +223,89 @@ class Plugin:
             "message": ("Cleanup: %d duplicate channels moved to '%s' | nothing deleted"
                         % (len(moved), REMOVED_GROUP)),
             "results": {"moved": len(moved), "holding_group": REMOVED_GROUP},
+        }
+
+    # ------------------------------------------------------------------
+    def lineup_preview(self, logger):
+        """Resolve lineup.yml against the live catalog and diff it against the
+        profile's current occupants. Read-only; the Phase 4 gate report.
+
+        Picks resolve through policy.pick_best (the scoring that
+        build-kodi-profile.py converged on); event slots resolve by their
+        curated name, falling back to the provider slot name. The bulk imports
+        are not re-derived here: their channels are adopted from the profile
+        (the builder's idempotent path) and the duplicate policy owns their
+        health.
+        """
+        yml_path = os.path.join(os.path.dirname(__file__), "lineup.yml")
+        with open(yml_path, encoding="utf-8") as fh:
+            lineup = yaml.safe_load(fh)
+
+        pool = [c.name for c in
+                Channel.objects.filter(hidden_from_output=False).only("name")]
+        by_number = {}
+        for m in _enabled_members():
+            num = int(m.channel.channel_number or 0)
+            by_number[num] = m.channel
+
+        ok, drift, missing = 0, [], []
+        used_ids = set()
+        for pick in lineup["picks"]:
+            number = int(pick["number"])
+            best = policy_mod.pick_best(pool, pick.get("aliases") or [],
+                                        pick.get("prefer") or [],
+                                        pick.get("exclude_extra") or ())
+            current = by_number.get(number)
+            if best is None:
+                missing.append({"number": number, "group": pick["group"],
+                                "aliases": pick.get("aliases")})
+                continue
+            resolved = Channel.objects.filter(name=best).first()
+            if resolved is None:
+                missing.append({"number": number, "group": pick["group"],
+                                "resolved_name": best})
+                continue
+            if resolved.id in used_ids:
+                missing.append({"number": number, "group": pick["group"],
+                                "resolved_name": best, "reason": "duplicate-pick"})
+                continue
+            used_ids.add(resolved.id)
+            if current is not None and current.id == resolved.id:
+                ok += 1
+            else:
+                drift.append({"number": number, "group": pick["group"],
+                              "current": (current.name[:44] if current else "(empty)"),
+                              "resolved": best[:44]})
+
+        for ev in lineup["events"]:
+            number = int(ev["number"])
+            resolved = (Channel.objects.filter(name=ev["name"],
+                                               hidden_from_output=False).first()
+                        or Channel.objects.filter(name=ev["provider"],
+                                                  hidden_from_output=False).first())
+            current = by_number.get(number)
+            if resolved is None:
+                missing.append({"number": number, "group": ev["group"],
+                                "provider": ev["provider"]})
+                continue
+            if current is not None and current.id == resolved.id:
+                ok += 1
+            else:
+                drift.append({"number": number, "group": ev["group"],
+                              "current": (current.name[:44] if current else "(empty)"),
+                              "resolved": resolved.name[:44]})
+
+        return {
+            "status": "ok",
+            "message": ("Lineup preview: %d slots reproduced, %d drifted, %d unresolved "
+                        "of %d curated slots\n%s" % (
+                            ok, len(drift), len(missing),
+                            len(lineup["picks"]) + len(lineup["events"]),
+                            "\n".join("%s #%s: %s -> %s" % (d["group"], d["number"],
+                                                            d["current"], d["resolved"])
+                                      for d in drift[:20]) or "no drift")),
+            "results": {"ok": ok, "drift": len(drift), "missing": len(missing),
+                        "drift_rows": drift[:40], "missing_rows": missing[:40]},
         }
 
     # ------------------------------------------------------------------
