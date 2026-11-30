@@ -28,7 +28,7 @@ No policy in crontab. No `docker exec … manage.py shell` heredocs. Decision: `
 | 6 | EPG rebinds for `#2086` and `#4628` (the `#301` defect class) | 2 | **verified fixed 2026-11-29** — healed by the Monday remap cron; both bindings carry upcoming programmes |
 | 7 | `cline-telegram`: stop shipping the two host-only MCP seeds | 2 | **done 2026-11-29**, `736f3c6` — stripped on every boot; `mcpServers` → `[]` |
 | 8 | Key-based ssh to the box restored; `Epg16.db` verified; hostname settled as `k5320` | 2 | **done 2026-11-29** |
-| 9 | Six store plugins adopted, one commit each; script **and** its cron entry die together | 3 | **2/6 — `epg-janitor` + `stream-mapparr` adopted 2026-11-30**; coverage 95 %, 509 channels ≥2 sources; `remap-epg.py` kept until Phase 4 |
+| 9 | Six store plugins adopted, one commit each; script **and** its cron entry die together | 3 | **2/6 adopted; `underfed` blocked** — needs the reservoarr daemon + an API key, and can promote `order=0` (proof in plan.md); `apply-stream-quality.py` staged until step 5 |
 | 10 | `kodi-lineup` plugin: `plugin.json`, `plugin.py`, `lineup.yml`, `names.py`, `policy.py`, host-run `tests/` | 4 | pending |
 | 11 | Retire: delete `memory-bank/` + `docs/reference.md`, rewrite `README.md` + `.clinerules` | 5 | pending |
 | 12 | `sync-vod.sh` and `kodi/deploy.sh` move to `ops/`; the deploy push becomes non-interactive | 5 | pending |

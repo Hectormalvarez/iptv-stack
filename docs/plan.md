@@ -87,6 +87,23 @@ Order chosen so each step is independently verifiable:
 - Retired in the same commit: `scripts/add-backup-streams.py` deleted, Monday 07:20 crontab
   entry removed.
 
+**Step 3 — `underfed` NOT adopted 2026-11-30 (blocked, proof recorded):**
+
+- The plan mapped `apply-stream-quality.py` → `underfed`. The source says otherwise: underfed
+  0.9.2 is a reactive watcher that tails **reservoarr's** `/data/scripts/logs/delaybuf.log`
+  (`telemetry_path` default in its plugin.json) — a telemetry daemon this stack does not run —
+  needs a Dispatcharr API key in its settings, and switches sources through the REST API, so its
+  reorders can promote a stream to `order=0` with only name-based `exclude_channels` as a guard.
+  Invariant #7 forbids exactly that for event slots. Installing it without reservoarr yields a
+  watcher that can see nothing.
+- The real mapping: the audit half of the job belongs to `iptv-checker` (step 5); the
+  quality-ordering half to `stream-mapparr`'s Sort action — whose primary-preservation behaviour
+  is not yet verified in source, so Sort stays unused until it is (caveat carried to step 5).
+- `apply-stream-quality.py` keeps its staged status until step 5: its input
+  (`/data/audit/latest.json`) is from 2026-10-29 and its one pilot run is already applied
+  (`orders-20261029T194905Z.json`), so the script is dormant, not load-bearing.
+- Bringing reservoarr in is a new decision → a new ADR, if ever wanted.
+
 Per plugin: read its source (it runs with DB access), install, configure, run in preview mode,
 compare to the baseline, and delete the corresponding script **in the same commit**.
 
