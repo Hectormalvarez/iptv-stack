@@ -6,9 +6,6 @@
 2. `docs/invariants.md` — provider / EPG / client facts that break the stack when ignored.
 3. The ADR behind whatever you are about to touch (`adr/`).
 
-`docs/reference.md` and `memory-bank/` are **legacy** (pre-rewrite). Read them as an operational
-runbook only. Do not extend them, and do not add session logs anywhere in this repo.
-
 ## Where code belongs
 
 | Job | Home |
@@ -16,7 +13,7 @@ runbook only. Do not extend them, and do not add session logs anywhere in this r
 | Dispatcharr can already do it | Dispatcharr config, UI or REST API |
 | Generic mechanics (name matching, EPG janitor, probing) | an official store plugin |
 | Policy that is ours (curated lineup, EPG binding, event slots) | `dispatcharr-plugins/kodi-lineup/` |
-| Physically host-only (VOD sync trigger, container health) | `ops/` |
+| Physically host-only (VOD sync trigger, Kodi deploy, container health) | `ops/` |
 | — | **never** `docker exec … manage.py shell < script.py` |
 
 ## Rules
@@ -28,13 +25,17 @@ runbook only. Do not extend them, and do not add session logs anywhere in this r
 4. A new decision is a new ADR. Progress is updated in `docs/plan.md`, never in a session log.
 5. Writes go to **`ChannelOverride`**, never `Channel` (invariants #5).
 6. Never promote an event slot to `order=0` (invariants #7).
+7. Store plugins run with DB access: read a plugin's source before enabling it, and re-read it
+   at every version bump (adr/0003).
 
 ## Commits & verification
 
 - Conventional commits: `feat|fix|refactor|test|docs|chore(scope): summary`.
 - Small, buildable steps; stage files explicitly (`git add path/to/file`), not `git add .`.
 - Before committing, run the project's fast check plus the gate for the current phase:
-  `pytest -q`, and `./scripts/verify-stack.sh` while it still exists. Do not commit on a failure.
+  `PYTHONPATH=dispatcharr-plugins/kodi-lineup python3 -m unittest discover -s tests`,
+  and `./scripts/verify-stack.sh` when the change touches the running stack.
+  Do not commit on a failure.
 - Never `git push --force`, `git reset --hard`, `rm -rf` or `DROP TABLE` without explicit
   confirmation.
 
@@ -43,6 +44,5 @@ runbook only. Do not extend them, and do not add session logs anywhere in this r
 - Host has `docker`, `node`, `python3` (pyenv) and `sqlite3`. **No `.venv/` in this repo** — if one
   is ever created, prefix Python commands with `.venv/bin/` from then on.
 - Containers: `dispatcharr` (host net, :9191), `jellyfin` (host net, :8096), `cline-telegram`.
-- Kodi box: `k5320.lan` (**DHCP — re-resolve every session**; it resolved to `.181` on 2026-11-15
-  after the `.182` lease expired), JSON-RPC on :8080 as `kodi:kodi`.
-
+- Kodi box: `k5320.lan` (**DHCP — re-resolve every session**; JSON-RPC on :8080 as `kodi:kodi`;
+  key-based ssh as root works since 2026-11-29 — see invariants #14).

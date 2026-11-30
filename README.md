@@ -1,106 +1,69 @@
 # iptv-stack
 
-> **Rewrite in progress.** The automation is being rebuilt plugin-first: configuration in
-> Dispatcharr where the platform supports it, official store plugins for generic mechanics, and one
-> small hand-written plugin for the policy that is ours. Start at [`docs/plan.md`](docs/plan.md)
-> and [`adr/0001`](adr/0001-rewrite-plugin-first.md). Everything below that describes `scripts/` is
-> the *current* (legacy) behaviour, frozen at tag `legacy/pre-rewrite-2026-11-07`.
-
 A self-hosted live-TV stack: two IPTV subscriptions feed **Dispatcharr**, which normalizes
 3,500+ raw channels into a curated lineup with a working guide, proxies every stream, and
-serves it to **Jellyfin** and a dedicated **Kodi** box. This repo holds the compose file,
-client configs, and the Python/shell automation that keeps it all curated and self-healing.
+serves it to **Jellyfin** and a dedicated **Kodi** box.
+
+The automation is plugin-first: configuration in Dispatcharr where the platform supports it,
+official store plugins for generic mechanics, and one small hand-written plugin
+(`kodi-lineup`) for the policy that is ours. **No policy code in crontab; no
+`docker exec … manage.py shell` heredocs.** Start at [`docs/plan.md`](docs/plan.md) and
+[`docs/scope.md`](docs/scope.md); the provider/client facts that must not be violated live in
+[`docs/invariants.md`](docs/invariants.md).
 
 | Service | Port | Purpose |
 |---|---|---|
-| Dispatcharr | http://localhost:9191 | M3U/EPG management, stream proxying, DVR |
+| Dispatcharr | http://localhost:9191 | M3U/EPG management, stream proxying, DVR, plugins |
 | Jellyfin | http://localhost:8096 | Media server, VOD libraries, Live TV tuner |
 | cline-telegram | — | Telegram ↔ AI-agent bridge: message @bot, get a headless Cline session over this repo |
 
-Both run with `network_mode: host` (provider blocks one address family; details in the
-reference) and share an Intel Iris Xe GPU via VAAPI at `/dev/dri`. Only `watchstate` sits
-on the `media-net` bridge.
+Both media containers run with `network_mode: host` (the provider blocks one address family at
+a time; `config/gai.conf` selects the working one — see `docs/invariants.md` #1) and share the
+Intel Iris Xe GPU via VAAPI at `/dev/dri`.
 
-## How it fits together
-
-- **Two Xtream Codes providers.** The primary subscription feeds every channel; a second
-  subscription is attached *only* as deep failover (`order=last`) on ~22 key channels, so a
-  whole-provider outage no longer kills the lineup. Credentials live in Dispatcharr's
-  database — never in this repo.
-- **Curated channel profile.** Clients get a purpose-built Dispatcharr profile (~1,700
-  channels in 22 clean groups, stable channel numbers), not the raw provider dump. Built
-  idempotently by `scripts/build-kodi-profile.py`.
-- **EPG pipeline.** Three XMLTV sources refreshed on 6–12 h cadence; a remap step matches
-  guide entries to channels by normalized name (call-sign-aware, region-corrected) and
-  writes bindings to `ChannelOverride` so they survive provider refreshes.
-- **Streams always proxy through Dispatcharr.** Clients never talk to the provider directly:
-  one pinned User-Agent, one connection budget, one place to audit.
-- **Everything is dry-run by default.** Every mutation script prints its plan first and
-  needs an explicit env var (`DRY_RUN=False`, `FAILOVER_APPLY=1`, …) to act.
-
-## Repo layout
+## Repository layout
 
 ```
-docker-compose.yml        Dispatcharr + Jellyfin + Watchstate, host networking, VAAPI
-config/gai.conf           glibc address-selection policy (provider egress fix)
-kodi/                     LibreELEC client: advancedsettings.xml, keymap, deploy.sh
-scripts/                  automation (see index below)
-docs/reference.md         deep dive: root causes, exact commands, gotchas per subsystem
-memory-bank/              session log, decision log, progress tracking
+dispatcharr-plugins/kodi-lineup/   our policy plugin: dedupe, lineup rules, EPG rebind,
+                                   event-slot wiring (tests run on the host)
+dispatcharr-plugins/               store plugins deployed by pin + checksum
+ops/                               host-only jobs: sync-vod.sh, deploy-kodi.sh
+scripts/                           verify-stack.sh (health gate), deploy-plugins.sh,
+                                   export-lineup-json.py, audit/apply-stream-quality.py,
+                                   build-kodi-profile.py (reference), swap-provider.py
+config/gai.conf                    address-selection policy for provider egress
+kodi/                              LibreELEC client: advancedsettings.xml, keymap
+docs/ + adr/                       the contract, the facts, the decisions
 ```
 
-## Scripts
+## Plugins (the automation)
 
-Every script is idempotent and dry-run by default unless noted.
+| Plugin | Job | Recurrence |
+|---|---|---|
+| `epg-janitor` (store) | scan/heal EPG bindings; freshness watchdog | event hooks + 6 h beat |
+| `stream-mapparr` (store) | attach backup streams after every M3U refresh | `m3u_refresh` hook |
+| `lineuparr` (store) | groups, numbers, memberships from a lineup JSON | manual / on drift |
+| `kodi-lineup` (ours) | lineup rules, dedupe, EPG rebind, event-slot wiring | actions + 12 h beat |
 
-| Script | Purpose |
-|---|---|
-| `build-kodi-profile.py` | Builds the curated Dispatcharr channel profile + lineup numbers |
-| `remap-epg.py` | Name-normalized EPG matching, writes `ChannelOverride` bindings |
-| `add-backup-streams.py` | Attaches duplicate streams as failover sources (name-matched) |
-| `add-cross-provider-failover.py` | Attaches the second subscription as deepest failover (explicit table, never fixture slots) |
-| `label-event-slots.py` | Restores provider fixture names (`NFL: 1pm Chargers at Bills`) onto event channels |
-| `add-wnba-events.py` | Creates dated WNBA event channels from the provider feed |
-| `audit-stream-quality.py` | Read-only per-stream quality audit (fps/resolution/corruption, single ffmpeg pass) |
-| `apply-stream-quality.py` | Reorders sources from the audit — conservative identity + region guards |
-| `configure-event-epg.py` | Binds explicit-date event fixtures to dummy EPG entries (pilot) |
-| `pick-xtream-categories.py` | Picks VOD categories for the Jellyfin Xtream library |
-| `write-xtream-library-config.sh` | Writes the Xtream-Library plugin config (creds from Dispatcharr DB) |
-| `sync-vod.sh` | On-demand VOD sync trigger (scheduled sync is off — provider rate limits) |
-| `verify-stack.sh` | End-to-end health check: streams, EPG coverage, guide status |
-| `watch-*.sh` | Live-tail helpers for provider recovery, Kodi playback, VOD sync |
-| `cec-vizio-bringup.sh` | HDMI-CEC diagnostics for the Vizio TV |
-| `install-arctic-fuse3.sh` | Installs/updates the Arctic Fuse 3 Kodi skin |
-
-## Curated lineup (the "Kodi" profile)
-
-| Range | Group |
-|---|---|
-| 101–106 | Austin Local (KXAN/FOX 7/KEYE/ABC/PBS/Spectrum News) |
-| 201–239 | Entertainment |
-| 301–319 · 321–367 | Sports + per-league (incl. 325 = NFL RedZone) |
-| 401–409 · 501–507 · 601–604 · 701–704 | News / Kids / Movies / Spanish |
-| 801–849 · 1201–1933 | Mexico / Mexico VIP |
-| 2001–3388 | Sports: Networks, NBA, NFL, MLB, NHL, College, Soccer, Golf & Tennis, Motorsport, Combat, International, Events |
-| 9001+ | No Guide (guide-less bulk channels) |
+Deployment: `scripts/deploy-plugins.sh <slug> <version>` — registry-pinned, checksum-verified,
+or a direct copy for local plugins. The curated lineup's policy lives in
+`dispatcharr-plugins/kodi-lineup/lineup.yml`; its materialized form is regenerated by
+`lineup_generate` and applied by lineuparr after `lineup_preview` shows an empty diff.
 
 ## Operations
 
 ```bash
-docker compose config -q     # validate
-docker compose up -d         # apply changes
-docker compose logs -f dispatcharr
-./scripts/verify-stack.sh    # full health check
+./scripts/verify-stack.sh                       # health gate (read-only)
+docker compose config -q && docker compose up -d
+PYTHONPATH=dispatcharr-plugins/kodi-lineup python3 -m unittest discover -s tests
 ```
 
-Nightly Dispatcharr backups land in `./dispatcharr/data/backups/` — copy them off-box.
+The host crontab carries exactly one entry for this stack: the 08:30 `verify-stack.sh` run.
+Everything recurring lives inside Dispatcharr (Celery beat, event hooks).
 
 ## Further reading
 
-- **[`docs/README.md`](docs/README.md)** — the documentation index: platform capabilities,
-  target architecture, inventory/disposition, invariants, plan, and ADRs.
-- **[`docs/invariants.md`](docs/invariants.md)** — the provider/EPG/client facts that cost real
-  outages to learn. Read this before touching anything.
-- **[`docs/reference.md`](docs/reference.md)** — **legacy** (pre-rewrite) deep dive: root causes,
-  exact commands, gotchas. Kept as the runbook until Phase 5.
-- **[`memory-bank/`](memory-bank/)** — **legacy** session log from the pre-rewrite codebase.
+- **[`docs/scope.md`](docs/scope.md)** — what the rewrite delivers and what it deliberately does not.
+- **[`docs/invariants.md`](docs/invariants.md)** — read before touching anything.
+- **[`adr/`](adr/)** — every decision with its reason.
+- Legacy code and docs are frozen at the git tag `legacy/pre-rewrite-2026-11-07`.
