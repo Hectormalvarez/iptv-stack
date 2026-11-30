@@ -260,6 +260,15 @@ provider's "4K" USA Network feed (invariant #9), #322 prefers the `NBA:` twin ov
 (a score tie the old builder broke by DB order). This is the repo's first executable,
 test-checked statement of the lineup policy: `names.py` + `policy.py` + `lineup.yml`
 (23 unittest cases, host-run, zero dependencies).
+
+**Gate 3 PASSED 2026-11-30 — `lineup_generate`:** v0.1.4 generates `US_Kodi_lineup.json` from
+the resolved policy (curated slots from the rules; imports and parked channels carried as-is),
+refusing to write on any duplicate (group, name) pair. Lineuparr's dry run against the
+policy-generated file: **0 created, 0 updated, 1,653 unchanged**. The chain
+`lineup.yml → names/policy → lineup_generate → lineuparr` is proven end-to-end; the JSON is now
+policy-driven, not a snapshot. Two bugs fixed on the way, each its own commit: the missing
+`import json`, and the stale deployed copy after a deploy chain aborted on an unrelated error
+(deploy-scripts must not be chained behind fragile capture steps).
 - `adr/0003` records the Phase 3 store-plugin outcome (three adopted, three rejected on
   evidence).
 
