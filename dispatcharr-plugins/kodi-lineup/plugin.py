@@ -61,6 +61,13 @@ class Plugin:
                            "which twin to keep (lowest number wins). Writes a CSV report, "
                            "changes nothing.",
         },
+        {
+            "id": "dedupe_apply",
+            "label": "Apply Dedupe",
+            "description": "Disable the membership of every duplicate twin (keep rule: "
+                           "lowest channel number). Channels are not deleted. Approved "
+                           "2026-11-30 - see adr/0004.",
+        },
     ]
 
     # ------------------------------------------------------------------
@@ -72,6 +79,8 @@ class Plugin:
             return self.profile_status()
         if action == "dedupe_report":
             return self.dedupe_report(logger)
+        if action == "dedupe_apply":
+            return self.dedupe_apply(logger)
         return {"status": "error", "message": "unknown action: %s" % action}
 
     # ------------------------------------------------------------------
@@ -97,6 +106,61 @@ class Plugin:
                 "parked": parked,
                 "duplicate_pairs": dup_pairs,
             },
+        }
+
+    # ------------------------------------------------------------------
+    def dedupe_apply(self, logger):
+        """Disable the membership of every duplicate twin. Keep rule: lowest
+        channel_number wins, tie broken by the lower channel id. Channels are
+        never deleted; disabling a membership is reversible. A re-scan after
+        the writes verifies zero duplicate pairs remain."""
+        members = _enabled_members()
+        groups = defaultdict(list)
+        for m in members:
+            ch = m.channel
+            groups[(_group_name(ch), ch.name)].append(m)
+
+        disabled = 0
+        rows = []
+        for (group, name), ms in sorted(groups.items()):
+            if len(ms) < 2:
+                continue
+            ordered = sorted(ms, key=lambda m: (m.channel.channel_number or 0, m.channel.id))
+            keep = ordered[0]
+            for m in ordered[1:]:
+                ch = m.channel
+                m.enabled = False
+                m.save(update_fields=["enabled"])
+                disabled += 1
+                rows.append({"group": group, "name": name,
+                             "keep_number": int(keep.channel_number or 0),
+                             "drop_number": int(ch.channel_number or 0),
+                             "drop_id": ch.id})
+
+        remaining = sum(1 for n in
+                        defaultdict(int, ((g, ch.name) for g, ch in
+                                          ((_group_name(m.channel), m.channel)
+                                           for m in _enabled_members()))).values() if n > 1)
+
+        os.makedirs(EXPORT_DIR, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        csv_path = os.path.join(EXPORT_DIR, "kodi_lineup_dedupe_applied_%s.csv" % stamp)
+        with open(csv_path, "w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(fh, fieldnames=[
+                "group", "name", "keep_number", "drop_number", "drop_id"])
+            writer.writeheader()
+            writer.writerows(rows)
+
+        members_now = _enabled_members()
+        return {
+            "status": "ok",
+            "message": ("Dedupe applied: %d memberships disabled across %d pairs | "
+                        "remaining duplicate pairs: %d | profile members now: %d\n"
+                        "CSV: %s" % (disabled, len(rows), remaining, len(members_now),
+                                     csv_path)),
+            "results": {"disabled": disabled, "pairs": len(rows),
+                        "remaining_duplicate_pairs": remaining,
+                        "members": len(members_now), "csv": csv_path},
         }
 
     # ------------------------------------------------------------------

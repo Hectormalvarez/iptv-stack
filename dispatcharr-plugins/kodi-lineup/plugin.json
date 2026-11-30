@@ -1,11 +1,13 @@
 {
   "name": "kodi-lineup",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Curated-lineup policy for the Kodi profile: duplicate resolution, numbering, EPG binding rules, event-slot rules. The one hand-written plugin - everything here is policy that is ours (adr/0001).",
   "author": "iptv-stack",
   "license": "MIT",
   "min_dispatcharr_version": "v0.20.0",
-  "capabilities": ["filesystem_write"],
+  "capabilities": [
+    "filesystem_write"
+  ],
   "fields": [
     {
       "id": "_section_about",
@@ -18,7 +20,7 @@
     {
       "id": "profile_status",
       "label": "Profile Status",
-      "button_label": "📊 Profile Status",
+      "button_label": "\ud83d\udcca Profile Status",
       "description": "Counts for the Kodi profile: members, groups, parked, duplicate-name pairs. Read-only.",
       "button_variant": "outline",
       "button_color": "blue"
@@ -26,7 +28,7 @@
     {
       "id": "dedupe_report",
       "label": "Duplicates Report (dry run)",
-      "button_label": "👥 Duplicates Report",
+      "button_label": "\ud83d\udc65 Duplicates Report",
       "description": "Find channels sharing a name inside one profile group; recommend which twin to keep (lowest number wins). Writes a CSV, changes nothing.",
       "button_variant": "outline",
       "button_color": "blue"
