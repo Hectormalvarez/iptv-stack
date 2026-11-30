@@ -104,6 +104,22 @@ Order chosen so each step is independently verifiable:
   (`orders-20261029T194905Z.json`), so the script is dormant, not load-bearing.
 - Bringing reservoarr in is a new decision → a new ADR, if ever wanted.
 
+**Step 4 — `event-channel-managarr` NOT adopted 2026-11-30 (mismatch, proof recorded):**
+
+- Source: ECM automates show/hide of event channels from dates parsed out of names, manages
+  dummy EPG on hide (`auto_set_dummy_epg_on_hide`, writes `Channel.epg_data`,
+  `plugin.py:3470`), and de-duplicates. It never writes `ChannelOverride.name` — the exact
+  thing `label-event-slots.py` maintains.
+- Our event slots carry no dates in their effective names ("NFL: 1pm Chargers at Bills" — a
+  fixture string, not a date), so ECM's rules have nothing to parse; adopting it would add a
+  second actor on the curated profile's visibility for no job.
+- Fixed point verified: `label-event-slots.py` dry-run = 44 slot channels, 19 labelled,
+  **0 pending changes** (the 09:00 cron converged the state this morning). Script + its daily
+  cron stay until Phase 4's `event_slot_wire` (architecture.md already reserves the action) —
+  the label rules are ours, and they already write the correct table.
+- `epg-and-sports-editor` stays out of scope until a use for EPG-title transforms appears; it
+  does not overlap the label job either.
+
 Per plugin: read its source (it runs with DB access), install, configure, run in preview mode,
 compare to the baseline, and delete the corresponding script **in the same commit**.
 
