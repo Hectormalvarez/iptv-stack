@@ -34,16 +34,18 @@ hostname` → `k5320`, and `/storage/.kodi/userdata/Database/Epg16.db` confirmed
 Invariant #14 is updated accordingly. Consequences: the gate below runs with the client checks
 enabled, and Phase 5 gains a non-interactive `deploy.sh` push.
 
-**Remaining:**
+**Done 2026-11-29** (`736f3c6`, image rebuilt, container restarted): `entrypoint.sh` deletes the
+two host-only MCP servers (`context7`, `chrome-devtools`) from the container's config on every
+boot; live `mcpServers` → `[]`, and `docker logs cline-telegram | grep 'connected as'` still
+shows the pinned model.
 
-1. `cline-telegram`'s two seeded MCP servers (`context7`, `chrome-devtools`) still point at
-   host-only binaries (`~/.nvm/.../npx`, `/usr/bin/google-chrome-stable`) so they never spawn
-   (invariants #16). Drop them from the seed or install the binaries; stop shipping entries that
-   fail silently. The model half is settled — pinned in `entrypoint.sh` as
-   `cline-pass/deepseek-v4.1-flash-1017`, rebuilt and restarted 2026-11-08.
+**Phase 2 gate — passed 2026-11-29:**
 
-**Gate:** `KODI_HOST=root@k5320.lan ./scripts/verify-stack.sh` → only the known coverage `FAIL`;
-`Player.Open` on a live channel returns `speed: 1`.
+- `KODI_HOST=root@k5320.lan ./scripts/verify-stack.sh` → only the known coverage `FAIL`
+  (92 %: 61 of 784 blank — better than the 90 % baseline; profile 1,680 / 896 parked at parity).
+- `Player.Open` on `US: ESPN HD` (channelid 1595) → `OK`, then `Player.GetProperties` →
+  `{"live": true, "speed": 1}`.
+- `PVR.GetChannelGroups` shows **24 groups** on the box — parity with the baseline.
 
 ## Phase 3 — adopt, one at a time
 

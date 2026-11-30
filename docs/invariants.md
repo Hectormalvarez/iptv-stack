@@ -185,10 +185,15 @@ copy**, not the host's `~/.cline`:
   `grep 'session.create.start_session.begin' …/logs/hub-daemon.log` plus the `model` column of
   `…/data/db/sessions.db`. A **change only takes effect for sessions created after the restart**;
   send `/clear` in the chat to force one.
-- **Its MCP servers never start.** `cline_mcp_settings.json` is seeded from the host and carries
-  host-only paths (`~/.nvm/versions/node/v24.18.1/bin/npx`; `--executablePath
-  /usr/bin/google-chrome-stable`), neither of which exists in `node:24-slim`. Missing MCP servers
-  fail silently — no log line, no error — so phone sessions have built-in tools only.
+- **Its seeded MCP servers could never start; since 2026-11-29 the boot strips them.** The host's
+  `cline_mcp_settings.json` carries host-only paths (`~/.nvm/versions/node/v24.18.1/bin/npx`;
+  `--executablePath /usr/bin/google-chrome-stable`), neither of which exists in `node:24-slim`,
+  and missing MCP servers fail silently — no log line, no error. `entrypoint.sh` now deletes
+  `context7` and `chrome-devtools` from the container's own copy on every boot (`736f3c6`);
+  after the restart the container's `mcpServers` is empty while
+  `docker logs cline-telegram | grep 'connected as'` still reports
+  `model=cline-pass/deepseek-v4.1-flash-1017 tools=on`. A phone-session MCP server must be
+  installed into the image and re-added deliberately.
 - Secrets ride in **argv** (`-k <bot token>`, MCP `--api-key`), so they are readable in
   `/proc/<pid>/cmdline`, `docker top` and the Engine-API inspect. Treat that output as sensitive.
 

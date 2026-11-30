@@ -26,7 +26,7 @@ No policy in crontab. No `docker exec … manage.py shell` heredocs. Decision: `
 | 4 | Strip: `watchstate` service and `media-net` network removed from compose | 2 | **done 2026-11-29**, `2ba018f` |
 | 5 | Strip: 04:15 backup cron entry + `verify-stack.sh:108-110` removed, one commit | 2 | **done 2026-11-29**, `7c36ebc` |
 | 6 | EPG rebinds for `#2086` and `#4628` (the `#301` defect class) | 2 | **verified fixed 2026-11-29** — healed by the Monday remap cron; both bindings carry upcoming programmes |
-| 7 | `cline-telegram`: stop shipping the two host-only MCP seeds | 2 | pending |
+| 7 | `cline-telegram`: stop shipping the two host-only MCP seeds | 2 | **done 2026-11-29**, `736f3c6` — stripped on every boot; `mcpServers` → `[]` |
 | 8 | Key-based ssh to the box restored; `Epg16.db` verified; hostname settled as `k5320` | 2 | **done 2026-11-29** |
 | 9 | Six store plugins adopted, one commit each; script **and** its cron entry die together | 3 | pending |
 | 10 | `kodi-lineup` plugin: `plugin.json`, `plugin.py`, `lineup.yml`, `names.py`, `policy.py`, host-run `tests/` | 4 | pending |
@@ -67,9 +67,10 @@ EPG coverage / 475 channels with ≥2 sources.
 
 ## 6. Current position — 2026-11-29
 
-- Phases 0–1 done. Phase 2: deliverables 3–6 and 8 done; 7 (`cline-telegram` MCP seeds) pending;
-  gate baseline run 2026-11-29 — coverage 92 % (the known FAIL), profile at parity
-  (1,680 / 896 parked), box reachable at 60 Hz.
+- Phases 0–1 done. **Phase 2 complete 2026-11-29** — deliverables 3–8 all done and the gate
+  passed: verify-stack shows only the known coverage FAIL (92 %), profile at parity
+  (1,680 / 896 parked), 24 groups confirmed on the box, `Player.Open` → `speed: 1`.
+- Next: Phase 3, step 1 — read and adopt `epg-janitor` (covers `remap-epg.py`).
 - Key-based `root@k5320.lan` ssh restored with one `ssh-copy-id` using an out-of-band password —
   the password is recorded nowhere in the repo. `hostname` → `k5320`;
   `/storage/.kodi/userdata/Database/Epg16.db` confirmed, closing invariant #14's only unverified
