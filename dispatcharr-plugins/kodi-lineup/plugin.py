@@ -26,8 +26,8 @@ from apps.channels.models import (
     ChannelStream,
 )
 
-import names as names_mod
-import policy as policy_mod
+from . import names as names_mod
+from . import policy as policy_mod
 
 LOG_PREFIX = "[kodi-lineup]"
 PROFILE_NAME = "Kodi"
