@@ -12,6 +12,7 @@ Settings schema stays in plugin.json; Dispatcharr renders it and persists
 values in PluginConfig.settings.
 """
 import csv
+import json
 import os
 from collections import defaultdict
 from datetime import datetime, timezone
