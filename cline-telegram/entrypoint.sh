@@ -42,6 +42,21 @@ if [ ! -d "$CONFIG/data/settings" ]; then
     echo "[entrypoint] seed complete"
 fi
 
+# The host's MCP seed carries servers whose binaries only exist on the host
+# (~/.nvm/.../npx, /usr/bin/google-chrome-stable). Inside node:24-slim they can
+# never spawn and cline fails them silently (invariants #16), so strip them on
+# every boot — not just at seed time — from the container's own copy.
+MCP_SETTINGS="$CONFIG/data/settings/cline_mcp_settings.json"
+if [ -f "$MCP_SETTINGS" ]; then
+    node -e '
+const fs = require("fs");
+const p = process.argv[1];
+const j = JSON.parse(fs.readFileSync(p, "utf8"));
+if (j.mcpServers) { delete j.mcpServers["context7"]; delete j.mcpServers["chrome-devtools"]; }
+fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+' "$MCP_SETTINGS"
+fi
+
 # Global options (--config/--data-dir) must precede the subcommand.
 # --rpc-address: host networking shares the host netns, where the host's own
 # Cline Hub already binds 127.0.0.1:25463. Without this override the bridge
