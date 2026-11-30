@@ -57,7 +57,7 @@ def _group_name(channel):
 
 class Plugin:
     name = "kodi-lineup"
-    version = "0.1.6"
+    version = "0.1.7"
     description = ("Curated-lineup policy for the Kodi profile: duplicate resolution, "
                    "numbering, EPG binding rules, event-slot rules.")
     author = "iptv-stack"
@@ -121,6 +121,10 @@ class Plugin:
             return self.dedupe_cleanup(logger)
         if action == "lineup_preview":
             return self.lineup_preview(logger)
+        if action == "event_wire_report":
+            return self.event_wire_report(logger)
+        if action == "event_wire_apply":
+            return self.event_wire_apply(logger)
         if action == "epg_rebind_apply":
             return self.epg_rebind_apply(logger)
         if action == "epg_rebind_report":
@@ -423,6 +427,92 @@ class Plugin:
             "results": {"entries": total, "groups": len(entries_by_group),
                         "drift": len(drift), "missing": len(missing),
                         "path": out_path},
+        }
+
+    # ------------------------------------------------------------------
+    def event_wire_report(self, logger):
+        """Dry-run port of scripts/label-event-slots.py: walk the profile's
+        event slots, read the provider fixture name off each primary stream,
+        and report the ChannelOverride.name each slot should carry.
+        Read-only; CSV in /data/exports."""
+        members = _enabled_members()
+        slot_found, labelled, empty, pending = 0, 0, 0, []
+        for m in members:
+            ch = m.channel
+            link = (ChannelStream.objects.filter(channel=ch).order_by("order")
+                    .select_related("stream").first())
+            if not link:
+                continue
+            parsed = names_mod.slot_label(link.stream.name)
+            if parsed is None:
+                continue
+            slot_found += 1
+            league, label = parsed
+            labelled += 1 if label else 0
+            empty += 0 if label else 1
+            want = names_mod.slot_override_name(league, label, ch.name)
+            try:
+                override_name = ch.override.name
+            except ch.override.DoesNotExist:
+                override_name = None
+            current = override_name or ch.name
+            if current != want:
+                pending.append({"number": int(ch.channel_number or 0),
+                                "name": ch.name[:44], "current": current[:44],
+                                "want": want[:44], "channel_id": ch.id})
+
+        os.makedirs(EXPORT_DIR, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        csv_path = os.path.join(EXPORT_DIR, "kodi_lineup_event_wire_%s.csv" % stamp)
+        with open(csv_path, "w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(fh, fieldnames=[
+                "number", "name", "current", "want", "channel_id"])
+            writer.writeheader()
+            writer.writerows(pending)
+
+        return {
+            "status": "ok",
+            "message": ("Event wire report: %d slot channels (%d labelled, %d empty) | "
+                        "pending changes: %d\nCSV: %s" % (
+                            slot_found, labelled, empty, len(pending), csv_path)),
+            "results": {"slot_channels": slot_found, "labelled": labelled,
+                        "empty": empty, "pending": len(pending), "csv": csv_path},
+        }
+
+    # ------------------------------------------------------------------
+    def event_wire_apply(self, logger):
+        """Write the pending slot names to ChannelOverride.name; empty slots
+        get their override name cleared so they fall back to the curated
+        generic name. A channel with no override and no event needs no write."""
+        members = _enabled_members()
+        written, cleared = 0, 0
+        for m in members:
+            ch = m.channel
+            link = (ChannelStream.objects.filter(channel=ch).order_by("order")
+                    .select_related("stream").first())
+            if not link:
+                continue
+            parsed = names_mod.slot_label(link.stream.name)
+            if parsed is None:
+                continue
+            league, label = parsed
+            want = names_mod.slot_override_name(league, label, ch.name)
+            override, _c = ChannelOverride.objects.get_or_create(channel=ch)
+            if label:
+                if override.name != want:
+                    override.name = want
+                    override.save(update_fields=["name"])
+                    written += 1
+            elif override.name:
+                override.name = None
+                override.save(update_fields=["name"])
+                cleared += 1
+        return {
+            "status": "ok",
+            "message": ("Event wire applied: %d slots labelled, %d stale labels "
+                        "cleared (ChannelOverride.name - durable across syncs)"
+                        % (written, cleared)),
+            "results": {"written": written, "cleared": cleared},
         }
 
     # ------------------------------------------------------------------
