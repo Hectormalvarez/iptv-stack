@@ -18,6 +18,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 
 import yaml
+from celery import shared_task
 
 from apps.channels.models import (
     Channel,
@@ -39,6 +40,9 @@ EXPORT_DIR = "/data/exports"
 NO_GUIDE_GROUP = "No Guide"
 REMOVED_GROUP = "Removed Duplicates"
 
+EVENT_WIRE_TASK_NAME = "kodi_lineup_event_wire"
+EVENT_WIRE_TASK_PATH = "_dispatcharr_plugin_kodi_lineup.plugin.kodi_lineup_event_wire"
+
 
 def _enabled_members():
     profile = ChannelProfile.objects.filter(name=PROFILE_NAME).first()
@@ -55,9 +59,47 @@ def _group_name(channel):
     return channel.channel_group.name if channel.channel_group else NO_GUIDE_GROUP
 
 
+def _load_plugin_settings():
+    """Settings straight from the DB so a Beat run always uses current values."""
+    from apps.plugins.models import PluginConfig
+    try:
+        return PluginConfig.objects.get(key="kodi-lineup").settings or {}
+    except Exception:
+        return {}
+
+
+def event_wire_sync_schedule(settings):
+    """Arm/disarm the Beat row from settings. Opt-in: creates the row only when
+    event_wire_schedule_enabled is True; otherwise removes it. Never called at
+    import/ready time."""
+    from core.scheduling import create_or_update_periodic_task, delete_periodic_task
+    if (settings.get("event_wire_schedule_enabled") is True):
+        create_or_update_periodic_task(
+            EVENT_WIRE_TASK_NAME, EVENT_WIRE_TASK_PATH,
+            interval_hours=int(settings.get("event_wire_interval_hours", 12) or 12),
+            enabled=True)
+    else:
+        delete_periodic_task(EVENT_WIRE_TASK_NAME)
+
+
+@shared_task
+def kodi_lineup_event_wire():
+    """Celery entry point for the daily slot relabel (PREFORK queue - a real
+    process, so ORM writes cannot wedge a uWSGI worker)."""
+    from django.db import close_old_connections
+    try:
+        close_old_connections()
+        plugin = Plugin()
+        return plugin.event_wire_apply(None)
+    except Exception as exc:
+        print("%s kodi_lineup_event_wire failed: %s" % (LOG_PREFIX, exc), flush=True)
+        raise
+
+
+
 class Plugin:
     name = "kodi-lineup"
-    version = "0.1.7"
+    version = "0.1.8"
     description = ("Curated-lineup policy for the Kodi profile: duplicate resolution, "
                    "numbering, EPG binding rules, event-slot rules.")
     author = "iptv-stack"
@@ -82,6 +124,11 @@ class Plugin:
             "description": "Disable the membership of every duplicate twin (keep rule: "
                            "lowest channel number). Channels are not deleted. Approved "
                            "2026-11-30 - see adr/0004.",
+        },
+        {
+            "id": "update_schedule",
+            "label": "Save Schedule",
+            "description": "Arm/disarm the daily event-slot relabel from settings.",
         },
         {
             "id": "dedupe_cleanup",
@@ -121,6 +168,8 @@ class Plugin:
             return self.dedupe_cleanup(logger)
         if action == "lineup_preview":
             return self.lineup_preview(logger)
+        if action == "update_schedule":
+            return self.update_schedule()
         if action == "event_wire_report":
             return self.event_wire_report(logger)
         if action == "event_wire_apply":
@@ -134,6 +183,22 @@ class Plugin:
         return {"status": "error", "message": "unknown action: %s" % action}
 
     # ------------------------------------------------------------------
+    def update_schedule(self):
+        """Arm/disarm the daily event-slot relabel from the stored settings."""
+        from core.scheduling import create_or_update_periodic_task, delete_periodic_task
+        settings = _load_plugin_settings()
+        if settings.get("event_wire_schedule_enabled") is True:
+            create_or_update_periodic_task(
+                EVENT_WIRE_TASK_NAME, EVENT_WIRE_TASK_PATH,
+                interval_hours=int(settings.get("event_wire_interval_hours", 12) or 12),
+                enabled=True)
+            msg = "armed: event_wire_apply every %s h" % settings.get(
+                "event_wire_interval_hours", 12)
+        else:
+            delete_periodic_task(EVENT_WIRE_TASK_NAME)
+            msg = "disarmed"
+        return {"status": "ok", "message": "Schedule %s" % msg}
+
     def profile_status(self):
         members = _enabled_members()
         by_group = defaultdict(int)

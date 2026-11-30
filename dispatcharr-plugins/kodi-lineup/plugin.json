@@ -1,6 +1,6 @@
 {
   "name": "kodi-lineup",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Curated-lineup policy for the Kodi profile: duplicate resolution, numbering, EPG binding rules, event-slot rules. The one hand-written plugin - everything here is policy that is ours (adr/0001).",
   "author": "iptv-stack",
   "license": "MIT",
@@ -14,6 +14,20 @@
       "label": "About",
       "type": "info",
       "description": "Every action is read-only until a dry_run-style confirm flow exists for it. Writes to user state go to ChannelOverride, never Channel (invariants #5). Event slots are never promoted to order=0 (invariants #7)."
+    },
+    {
+      "id": "event_wire_schedule_enabled",
+      "label": "Relabel Event Slots Daily",
+      "type": "boolean",
+      "default": false,
+      "help_text": "When on, event_wire_apply runs on the interval below (Celery beat). Click Save Schedule to arm it."
+    },
+    {
+      "id": "event_wire_interval_hours",
+      "label": "Relabel Interval (Hours)",
+      "type": "number",
+      "default": 12,
+      "help_text": "How often the scheduled relabel runs. Applied when you click Save Schedule."
     }
   ],
   "actions": [
@@ -88,6 +102,14 @@
       "description": "Write the pending slot names to ChannelOverride.name; empty slots fall back to the curated generic name.",
       "button_variant": "filled",
       "button_color": "orange"
+    },
+    {
+      "id": "update_schedule",
+      "label": "Save Schedule",
+      "button_label": "Save Schedule",
+      "description": "Arm/disarm the daily event-slot relabel from settings.",
+      "button_variant": "filled",
+      "button_color": "green"
     }
   ]
 }
