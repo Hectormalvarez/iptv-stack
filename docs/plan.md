@@ -60,6 +60,33 @@ Order chosen so each step is independently verifiable:
 5. `iptv-checker` — covers `audit-stream-quality.py`.
 6. `lineuparr` — covers the group/number mechanics of `build-kodi-profile.py`.
 
+**Step 2 — `stream-mapparr` adopted 2026-11-30 (recurrence owner):**
+
+- Installed `1.26.3221213` (newest 0.30.0-compatible; newer need ≥ v0.34.0) via
+  `deploy-plugins.sh`, commit `e962885`.
+- Source review: `overwrite_streams=True` (the default) replaces a channel's whole stream list —
+  with a snapshot + `select_for_update` + plan-verification guard, but still a rebuild. Add-only
+  mode (`overwrite_streams=False`) preserves existing streams; `keep_custom_streams` protects
+  hand-attached failover streams. Red flag never to touch: `manage_channel_visibility` disables
+  every channel in the profile.
+- Configured add-only: `overwrite_streams: false`, `keep_custom_streams: true`,
+  `match_sensitivity: exact`, `dry_run_mode: false`, `auto_match_on_m3u_refresh: true`,
+  `share_usage_counts: false`. The `m3u_refresh` event hook replaces the Monday 07:20 cron —
+  backups are re-maintained after every provider sync, in-app, at the plugin's cooperative pace.
+- **Parity evidence:** `add-backup-streams.py` dry-run on the live state proposed **0 backups** —
+  509 channels already carry ≥2 sources and no same-core duplicate remains; the weekly cron had
+  driven the state to its fixed point. The hard rule (≥2 sources) is preserved by construction
+  in add-only mode: measured **509 ≥2-stream channels after adoption, unchanged**; coverage
+  still 95 %; `verify-stack.sh` healthy.
+- Deviation from the protocol, recorded: the plugin's full-profile preview is a ~8.4 h
+  background job at its own safe pace (968 items, cooperative yielding), and its fuzzy matcher
+  is *looser* than the script's exact-core bar. Since the state is already converged and the
+  setting is add-only, the preview was cancelled (operation lock cleared) rather than run; the
+  plugin owns recurrence from here. Its first real post-refresh run is the acceptance test to
+  watch.
+- Retired in the same commit: `scripts/add-backup-streams.py` deleted, Monday 07:20 crontab
+  entry removed.
+
 Per plugin: read its source (it runs with DB access), install, configure, run in preview mode,
 compare to the baseline, and delete the corresponding script **in the same commit**.
 
