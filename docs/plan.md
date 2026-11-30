@@ -252,6 +252,28 @@ since 2026-11-29).
   policy, not a snapshot), then `epg_rebind`, `event_slot_wire`, `lineup_apply` — each with its
   own dry-run gate.
 
+**Gate 4 PASSED 2026-11-30 — `epg_rebind` (v0.1.6): `remap-epg.py` retired.**
+
+- `epg_policy.py` ports remap-epg's decision logic verbatim (call-sign match, region-aware
+  fallback order, wrong-region unbind) — 47 host-run tests.
+- **Parity proven to the digit** against the script's dry run on the same hour: indexed keys
+  8,752 / call-signs 2,670 / planned 9 (2 callsign + 7 region) / unbinds 0 / already_correct
+  1,214 / already_blank 979 / left_alone 1,407 — identical.
+- `epg_rebind_apply` wrote the plan through `ChannelOverride`: **9 channels remapped, 0
+  blanked**; the follow-up report reads **0 planned, 0 unbinds** (`already_correct` +9) —
+  idempotent.
+- **No data was lost:** all 9 remapped channels were already blank before (old bindings
+  `KTRK.us`, `WSCV.us`, `skysportN.nz` carried no upcoming programmes; the new call-sign/region
+  bindings were empty for the same reason - freshly bound entries only get programmes at the
+  next source refresh, and KTRK/WSCV's feed grids end today). Coverage displays 93 % - the
+  delta is natural guide-grid expiry, not the rebind.
+- Policy refinement for the plugin (deviation from the script, recorded): a future rebind
+  should prefer targets that already carry upcoming programmes; a target with none is only
+  worth binding when the current binding is wrong-region.
+- Retired in the same commit: `scripts/remap-epg.py` deleted, the Monday 07:00 crontab entry
+  removed. Remaining crons: 08:30 `verify-stack.sh`, daily 09:00 `label-event-slots.py`.
+
+
 **Gate 2 PASSED 2026-11-30 — `lineup_preview`:** `lineup.yml` (lifted verbatim from
 `build-kodi-profile.py`'s tables, then pinned where the catalog changed) resolves through
 `policy.pick_best` to **124/124 curated slots, 0 drifted, 0 unresolved**. Two drifts surfaced
