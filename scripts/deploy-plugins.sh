@@ -36,6 +36,18 @@ while [ "$#" -ge 2 ]; do
     shift 2
     echo "== $slug $version"
 
+    # Local plugin: dispatcharr-plugins/<slug> deploys by direct copy; the version
+    # argument is ignored in favour of the plugin's own manifest.
+    if [ -d "dispatcharr-plugins/$slug" ]; then
+        local_version=$(python3 -c "import json; print(json.load(open('dispatcharr-plugins/$slug/plugin.json'))['version'])")
+        echo "== $slug (local plugin $local_version)"
+        rm -rf "$PLUGINS_DIR/$slug"
+        mkdir -p "$PLUGINS_DIR"
+        cp -a "dispatcharr-plugins/$slug" "$PLUGINS_DIR/$slug"
+        echo "   deployed -> $PLUGINS_DIR/$slug"
+        continue
+    fi
+
     meta="$WORK/$slug.json"
     curl -fsSL "$METADATA_BASE/$slug/manifest.json" -o "$meta"
 
