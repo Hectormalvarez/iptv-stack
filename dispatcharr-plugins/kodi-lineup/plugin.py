@@ -55,7 +55,7 @@ def _group_name(channel):
 
 class Plugin:
     name = "kodi-lineup"
-    version = "0.1.4"
+    version = "0.1.5"
     description = ("Curated-lineup policy for the Kodi profile: duplicate resolution, "
                    "numbering, EPG binding rules, event-slot rules.")
     author = "iptv-stack"
@@ -119,6 +119,8 @@ class Plugin:
             return self.dedupe_cleanup(logger)
         if action == "lineup_preview":
             return self.lineup_preview(logger)
+        if action == "epg_rebind_report":
+            return self.epg_rebind_report(logger)
         if action == "lineup_generate":
             return self.lineup_generate(logger)
         return {"status": "error", "message": "unknown action: %s" % action}
@@ -417,6 +419,95 @@ class Plugin:
             "results": {"entries": total, "groups": len(entries_by_group),
                         "drift": len(drift), "missing": len(missing),
                         "path": out_path},
+        }
+
+    # ------------------------------------------------------------------
+    def epg_rebind_report(self, logger):
+        """Dry-run port of scripts/remap-epg.py: index the EPG entries, walk
+        every visible channel through epg_policy.plan_for_channel, and report
+        the rebinds/unbinds it would make. Read-only; CSV in /data/exports."""
+        from apps.epg.models import EPGData, EPGSource
+
+        locals_src = EPGSource.objects.filter(name="EPGSHARE-US-LOCALS").first()
+        nat_src = EPGSource.objects.filter(name="EPGSHARE-US2").first()
+        noguid_src = EPGSource.objects.filter(name="NO GUIDE").first()
+        noguid_epg = (EPGData.objects.filter(epg_source=noguid_src).first()
+                      if noguid_src else None)
+        noguid_tvg = str(getattr(noguid_epg, "tvg_id", "") or "")
+
+        index = defaultdict(dict)
+        call_index = {}
+        for epg in EPGData.objects.all().only("tvg_id", "epg_source"):
+            tvg = epg.tvg_id
+            if not tvg:
+                continue
+            country = tvg.rsplit(".", 1)[-1].lower()
+            key = epg_policy.norm(tvg)
+            if epg_policy.better_candidate(tvg, index[key].get(country)):
+                index[key][country] = tvg
+            if locals_src and epg.epg_source_id == locals_src.id:
+                call = epg_policy.call_from_tvg(tvg)
+                if call:
+                    cur = call_index.get(call)
+                    if cur is None or ("-dt." in tvg.lower()
+                                       and "-dt." not in cur.lower()):
+                        call_index[call] = tvg
+
+        channels = (Channel.objects.filter(hidden_from_output=False)
+                    .select_related("channel_group", "override__epg_data"))
+        stats = defaultdict(int)
+        planned, unbinds = [], []
+        for ch in channels.iterator():
+            current = ch.effective_epg_data_obj
+            cur_tvg = str(getattr(current, "tvg_id", "") or "")
+            verdict = epg_policy.plan_for_channel(
+                ch.name, _group_name(ch), cur_tvg, noguid_tvg, index, call_index)
+            kind = verdict[0]
+            if kind == "keep":
+                stats["already_correct" if verdict[1] != "already_blank"
+                      else "already_blank"] += 1
+            elif kind == "rebind":
+                _, target, method = verdict
+                stats["planned_%s" % method] += 1
+                planned.append({"channel_id": ch.id, "name": ch.name[:44],
+                                "number": int(ch.channel_number or 0),
+                                "group": _group_name(ch)[:30],
+                                "current": cur_tvg[:28], "target": target[:28],
+                                "method": method})
+            elif kind == "unbind":
+                stats["unbind"] += 1
+                unbinds.append({"channel_id": ch.id, "name": ch.name[:44],
+                                "number": int(ch.channel_number or 0),
+                                "current": cur_tvg[:28]})
+            else:
+                stats["left_alone"] += 1
+
+        os.makedirs(EXPORT_DIR, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        csv_path = os.path.join(EXPORT_DIR, "kodi_lineup_epg_rebind_%s.csv" % stamp)
+        with open(csv_path, "w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(fh, fieldnames=[
+                "channel_id", "name", "number", "group", "current", "target", "method"])
+            writer.writeheader()
+            for row in planned:
+                writer.writerow(dict(row, method=row["method"]))
+            for row in unbinds:
+                writer.writerow({"channel_id": row["channel_id"],
+                                 "name": row["name"], "number": row["number"],
+                                 "group": "", "current": row["current"],
+                                 "target": "(unbind)", "method": "wrong-region"})
+
+        return {
+            "status": "ok",
+            "message": ("EPG rebind report: %d planned rebinds, %d wrong-region unbinds "
+                        "| indexed keys: %d, call-sign entries: %d\n"
+                        "rebinds by method: %s\nCSV: %s" % (
+                            len(planned), len(unbinds), len(index), len(call_index),
+                            {k: v for k, v in sorted(stats.items())
+                             if k.startswith("planned_")},
+                            csv_path)),
+            "results": {"planned": len(planned), "unbinds": len(unbinds),
+                        "stats": dict(stats), "csv": csv_path},
         }
 
     # ------------------------------------------------------------------
