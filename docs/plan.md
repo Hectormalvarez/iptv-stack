@@ -231,6 +231,22 @@ profile currently is". Until that diff is empty, nothing writes.
 24 groups and the same channel numbers it shows today — checked on the box over ssh (key-based
 since 2026-11-29).
 
+**Progress 2026-11-30 — the plugin is live; its first decision is pending:**
+
+- `dispatcharr-plugins/kodi-lineup/` exists (`plugin.json` + `plugin.py` v0.1.0) with two
+  read-only actions, deployed by the new local-plugin branch of `deploy-plugins.sh`
+  (`dispatcharr-plugins/<slug>` deploys by copy, no registry fetch) — commit `e540b54`.
+- `profile_status` runs: 1,680 members / 23 groups / 894 parked / **27 duplicate-name pairs**.
+- `dedupe_report` runs: per pair it recommends keeping the lowest-numbered channel and
+  disabling the twin's membership (reversible, nothing deleted); CSV at
+  `/data/exports/kodi_lineup_dedupe_*.csv`. All 27 pairs are true duplicates — same name, same
+  streams, same `last_seen` — born from the provider listing a channel twice during bulk import.
+- **Decision pending (user):** apply the dedupe (disable 27 twins → profile 1,653 members),
+  then re-run the lineuparr preview, which should pass its empty-diff gate on the
+  de-duplicated `US_Kodi_lineup.json`. An ADR-0004 records the dedupe policy once approved.
+- `adr/0003` records the Phase 3 store-plugin outcome (three adopted, three rejected on
+  evidence).
+
 ## Phase 5 — retire
 
 Delete `memory-bank/` and `docs/reference.md`, rewrite `README.md` around `docs/`, and update
