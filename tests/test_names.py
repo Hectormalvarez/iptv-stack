@@ -5,6 +5,7 @@ Run from the repo root:
 """
 import unittest
 
+import names
 from names import core, region, same_identity, same_region, slot_label
 
 
@@ -63,6 +64,21 @@ class SlotLabelTests(unittest.TestCase):
 
     def test_unmanaged_leagues_are_rejected(self):
         self.assertIsNone(slot_label("XYZ 12 - anything"))
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class SlotOverrideNameTests(unittest.TestCase):
+    def test_event_label_becomes_league_prefixed(self):
+        self.assertEqual(
+            names.slot_override_name("NFL", "1pm Chargers at Bills", "NFL Live 2"),
+            "NFL: 1pm Chargers at Bills",
+        )
+
+    def test_empty_slot_falls_back_to_the_generic_name(self):
+        self.assertEqual(names.slot_override_name("NFL", "", "NFL Live 2"), "NFL Live 2")
 
 
 if __name__ == "__main__":

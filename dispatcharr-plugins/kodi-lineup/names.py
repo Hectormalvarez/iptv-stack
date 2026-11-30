@@ -78,3 +78,15 @@ def slot_label(stream_name):
     if label and _DECORATION_ONLY.match(label):
         label = ""
     return league, label
+
+
+def slot_override_name(league, label, channel_name):
+    """The ChannelOverride.name an event slot should carry.
+
+    A slot with an event gets "LEAGUE: <event>" (durable across provider
+    syncs); an empty slot gets the channel's own curated generic name - so a
+    slot labelled last week does not keep a stale game.
+    """
+    if label:
+        return "%s: %s" % (league, label)
+    return str(channel_name or "")
