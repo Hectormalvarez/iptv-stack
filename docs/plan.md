@@ -104,6 +104,28 @@ Order chosen so each step is independently verifiable:
   (`orders-20261029T194905Z.json`), so the script is dormant, not load-bearing.
 - Bringing reservoarr in is a new decision → a new ADR, if ever wanted.
 
+**Step 5 — `iptv-checker` NOT adopted 2026-11-30 (disqualified by live evidence):**
+
+- Installed `1.26.3121307` (newest 0.30.0-compatible), ffprobe 8.1.2 confirmed in-container,
+  configured read-only scope: sequential probing (`parallel_workers: 1`, 5 s delay), detection
+  extras off, telemetry off. Its destructive actions (rename/move/delete channels) are separate
+  buttons and were never run.
+- Verification run on `Austin Local` (6 channels / 12 streams, sequential): 8 alive with correct
+  format data (FHD/HD), 4 "DEAD - Stream Unreachable" — including `US: FOX 7 HD [AUSTIN]`, whose
+  primary stream then served a **real 53.9 KB decoded frame through the proxy** (dispatcharr/data/fox7.jpg,
+  invariant #8: look at the frame). The DEAD verdict is false.
+- Root cause in source: the checker probes **`cs.stream.url` — the raw provider URL**
+  (`plugin.py:2636`), not Dispatcharr's proxy path. Invariant #2: the provider pins the
+  User-Agent and refuses non-proxy clients; direct hits also churn the connection budget and
+  risk the Cloudflare ban that once took the whole IP out for ~56 min (invariant #11). There is
+  no setting to route probes through the proxy. `retries=1` did not change the verdicts.
+- Contrast: `audit-stream-quality.py:269` probes `/proxy/ts/stream/<stream_hash>` — the correct
+  path. The audit+apply pair stays (staged, manual-only, no cron) until kodi-lineup absorbs
+  probing; a future iptv-checker that learns proxy paths can be re-evaluated.
+- The plugin is deployed but **disabled** (`PluginConfig.enabled = false`): inert, not imported,
+  not scheduled. Note for the record: during the probe run RedZone's player dropped to
+  `speed: 0` once (connection contention, exactly the invariant #3 risk) and was re-opened.
+
 **Step 4 — `event-channel-managarr` NOT adopted 2026-11-30 (mismatch, proof recorded):**
 
 - Source: ECM automates show/hide of event channels from dates parsed out of names, manages
