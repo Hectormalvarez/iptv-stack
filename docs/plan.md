@@ -251,6 +251,15 @@ since 2026-11-29).
 - Remaining Phase 4: the rules-based `lineup.yml`/`lineup.json` generator (so the file is
   policy, not a snapshot), then `epg_rebind`, `event_slot_wire`, `lineup_apply` — each with its
   own dry-run gate.
+
+**Gate 2 PASSED 2026-11-30 — `lineup_preview`:** `lineup.yml` (lifted verbatim from
+`build-kodi-profile.py`'s tables, then pinned where the catalog changed) resolves through
+`policy.pick_best` to **124/124 curated slots, 0 drifted, 0 unresolved**. Two drifts surfaced
+on the first run and were pinned as policy, not silently absorbed: #201 now excludes the
+provider's "4K" USA Network feed (invariant #9), #322 prefers the `NBA:` twin over `VIP:`
+(a score tie the old builder broke by DB order). This is the repo's first executable,
+test-checked statement of the lineup policy: `names.py` + `policy.py` + `lineup.yml`
+(23 unittest cases, host-run, zero dependencies).
 - `adr/0003` records the Phase 3 store-plugin outcome (three adopted, three rejected on
   evidence).
 
