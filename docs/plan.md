@@ -19,6 +19,15 @@
 `cec-vizio-bringup.sh`, `install-arctic-fuse3.sh`, `doexec.js`, `scripts/__pycache__/` — plus the
 `watchstate` service and the `media-net` network.
 
+**Done 2026-11-29** (`7c36ebc` + host crontab): the 04:15 backup entry is gone from the crontab
+**together with** `verify-stack.sh:108-110`, as ADR-0002 requires.
+
+**Verified fixed, no action (2026-11-29):** the two dead EPG bindings self-healed under the
+Monday `remap-epg.py` cron. `#2086 US: ESPN USA HD` → STRONG8K's `US: ESPN USA HD` (21 upcoming,
+next `Live: SportsCenter`); `#4628 NCAAF 03: ESPNU` → `ChannelOverride` to EPGSHARE-US2's
+`ESPNU HD` (25 upcoming); both channels confirmed in the Kodi profile. The heal ran on a crontab
+entry Phase 3 deletes — the lesson stands: recurrence moves into plugins with their own triggers.
+
 **Key-based ssh to the box — done 2026-11-29.** One `ssh-copy-id` with an out-of-band password
 (the password is recorded nowhere in the repo). Proof: `ssh -o BatchMode=yes root@k5320.lan
 hostname` → `k5320`, and `/storage/.kodi/userdata/Database/Epg16.db` confirmed on the box.
@@ -27,10 +36,7 @@ enabled, and Phase 5 gains a non-interactive `deploy.sh` push.
 
 **Remaining:**
 
-1. The 04:15 backup crontab entry **together with** `verify-stack.sh:108-110` — one commit.
-2. The two known dead EPG bindings (`#2086 US: ESPN USA HD`, `#4628 NCAAF 03: ESPNU`) — the same
-   defect that made `#301` look broken.
-3. `cline-telegram`'s two seeded MCP servers (`context7`, `chrome-devtools`) still point at
+1. `cline-telegram`'s two seeded MCP servers (`context7`, `chrome-devtools`) still point at
    host-only binaries (`~/.nvm/.../npx`, `/usr/bin/google-chrome-stable`) so they never spawn
    (invariants #16). Drop them from the seed or install the binaries; stop shipping entries that
    fail silently. The model half is settled — pinned in `entrypoint.sh` as

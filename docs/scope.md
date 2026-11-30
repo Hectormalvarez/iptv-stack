@@ -24,8 +24,8 @@ No policy in crontab. No `docker exec … manage.py shell` heredocs. Decision: `
 | 2 | Doc set: `platform` / `architecture` / `inventory` / `invariants` / `plan` + ADR 0001, 0002 | 1 | **done 2026-11-07** |
 | 3 | Strip: all 10 dead scripts + `scripts/__pycache__/` deleted | 2 | **done 2026-11-29**, `2ba018f` |
 | 4 | Strip: `watchstate` service and `media-net` network removed from compose | 2 | **done 2026-11-29**, `2ba018f` |
-| 5 | Strip: 04:15 backup cron entry + `verify-stack.sh:108-110` removed, one commit | 2 | pending |
-| 6 | EPG rebinds for `#2086` and `#4628` (the `#301` defect class) | 2 | pending |
+| 5 | Strip: 04:15 backup cron entry + `verify-stack.sh:108-110` removed, one commit | 2 | **done 2026-11-29**, `7c36ebc` |
+| 6 | EPG rebinds for `#2086` and `#4628` (the `#301` defect class) | 2 | **verified fixed 2026-11-29** — healed by the Monday remap cron; both bindings carry upcoming programmes |
 | 7 | `cline-telegram`: stop shipping the two host-only MCP seeds | 2 | pending |
 | 8 | Key-based ssh to the box restored; `Epg16.db` verified; hostname settled as `k5320` | 2 | **done 2026-11-29** |
 | 9 | Six store plugins adopted, one commit each; script **and** its cron entry die together | 3 | pending |
@@ -67,7 +67,9 @@ EPG coverage / 475 channels with ≥2 sources.
 
 ## 6. Current position — 2026-11-29
 
-- Phases 0–1 done. Phase 2: deliverables 3, 4 and 8 done; 5, 6, 7 pending; gate not yet run.
+- Phases 0–1 done. Phase 2: deliverables 3–6 and 8 done; 7 (`cline-telegram` MCP seeds) pending;
+  gate baseline run 2026-11-29 — coverage 92 % (the known FAIL), profile at parity
+  (1,680 / 896 parked), box reachable at 60 Hz.
 - Key-based `root@k5320.lan` ssh restored with one `ssh-copy-id` using an out-of-band password —
   the password is recorded nowhere in the repo. `hostname` → `k5320`;
   `/storage/.kodi/userdata/Database/Epg16.db` confirmed, closing invariant #14's only unverified
