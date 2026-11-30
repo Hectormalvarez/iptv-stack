@@ -54,7 +54,7 @@ def _group_name(channel):
 
 class Plugin:
     name = "kodi-lineup"
-    version = "0.1.2"
+    version = "0.1.4"
     description = ("Curated-lineup policy for the Kodi profile: duplicate resolution, "
                    "numbering, EPG binding rules, event-slot rules.")
     author = "iptv-stack"
@@ -94,6 +94,13 @@ class Plugin:
                            "catalog via the scoring policy, and diff the result against "
                            "the profile's current occupants. Read-only.",
         },
+        {
+            "id": "lineup_generate",
+            "label": "Generate Lineup JSON",
+            "description": "Write US_Kodi_lineup.json from the resolved policy: curated "
+                           "slots from the rules, remaining members as-is. Refuses on "
+                           "duplicate names. Read-only on Dispatcharr except the JSON file.",
+        },
     ]
 
     # ------------------------------------------------------------------
@@ -111,6 +118,8 @@ class Plugin:
             return self.dedupe_cleanup(logger)
         if action == "lineup_preview":
             return self.lineup_preview(logger)
+        if action == "lineup_generate":
+            return self.lineup_generate(logger)
         return {"status": "error", "message": "unknown action: %s" % action}
 
     # ------------------------------------------------------------------
@@ -306,6 +315,107 @@ class Plugin:
                                       for d in drift[:20]) or "no drift")),
             "results": {"ok": ok, "drift": len(drift), "missing": len(missing),
                         "drift_rows": drift[:40], "missing_rows": missing[:40]},
+        }
+
+    # ------------------------------------------------------------------
+    def lineup_generate(self, logger):
+        """Write US_Kodi_lineup.json from the resolved policy.
+
+        The curated slots (picks + events) come from the rules' resolution;
+        every other enabled member (bulk imports, parked channels) is carried
+        as-is. Refuses to write when the result contains a duplicate (group,
+        name) pair - the tripwire that guards name-keyed tooling (adr/0004).
+        """
+        yml_path = os.path.join(os.path.dirname(__file__), "lineup.yml")
+        with open(yml_path, encoding="utf-8") as fh:
+            lineup = yaml.safe_load(fh)
+
+        pool = [c.name for c in
+                Channel.objects.filter(hidden_from_output=False).only("name")]
+        by_number = {}
+        for m in _enabled_members():
+            by_number[int(m.channel.channel_number or 0)] = m.channel
+
+        entries_by_group = defaultdict(list)
+        used_ids = set()
+        drift, missing = [], []
+
+        for pick in lineup["picks"]:
+            number = int(pick["number"])
+            best = policy_mod.pick_best(pool, pick.get("aliases") or [],
+                                        pick.get("prefer") or [],
+                                        pick.get("exclude_extra") or ())
+            if best is None:
+                missing.append({"number": number, "group": pick["group"]})
+                continue
+            resolved = Channel.objects.filter(name=best).first()
+            if resolved is None or resolved.id in used_ids:
+                missing.append({"number": number, "group": pick["group"],
+                                "resolved_name": best})
+                continue
+            used_ids.add(resolved.id)
+            current = by_number.get(number)
+            if current is None or current.id != resolved.id:
+                drift.append({"number": number, "group": pick["group"],
+                              "resolved": best[:44]})
+            entries_by_group[pick["group"]].append({"name": best, "number": number})
+
+        for ev in lineup["events"]:
+            number = int(ev["number"])
+            resolved = (Channel.objects.filter(name=ev["name"],
+                                               hidden_from_output=False).first()
+                        or Channel.objects.filter(name=ev["provider"],
+                                                  hidden_from_output=False).first())
+            if resolved is None or resolved.id in used_ids:
+                missing.append({"number": number, "group": ev["group"],
+                                "provider": ev["provider"]})
+                continue
+            used_ids.add(resolved.id)
+            current = by_number.get(number)
+            if current is None or current.id != resolved.id:
+                drift.append({"number": number, "group": ev["group"],
+                              "resolved": resolved.name[:44]})
+            entries_by_group[ev["group"]].append({"name": resolved.name,
+                                                  "number": number})
+
+        for m in _enabled_members():
+            ch = m.channel
+            if ch.id in used_ids:
+                continue
+            entries_by_group[_group_name(ch)].append(
+                {"name": ch.name, "number": int(ch.channel_number or 0)})
+
+        dupes = set()
+        for group, es in entries_by_group.items():
+            seen = set()
+            for e in es:
+                if e["name"] in seen:
+                    dupes.add((group, e["name"]))
+                seen.add(e["name"])
+        if dupes:
+            return {"status": "error",
+                    "message": ("REFUSED: the generated lineup contains %d duplicate "
+                                "(group, name) pairs - resolve them first (adr/0004)"
+                                % len(dupes))}
+
+        for entries in entries_by_group.values():
+            entries.sort(key=lambda e: (e["number"], e["name"]))
+
+        payload = {"package": "Kodi curated", "categories": entries_by_group}
+        out_path = os.path.join(os.path.dirname(__file__), "US_Kodi_lineup.json")
+        with open(out_path, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=1)
+
+        total = sum(len(v) for v in entries_by_group.values())
+        return {
+            "status": "ok",
+            "message": ("Generated %s: %d entries across %d groups | policy drift vs "
+                        "profile: %d slots, %d unresolved" % (
+                            out_path, total, len(entries_by_group),
+                            len(drift), len(missing))),
+            "results": {"entries": total, "groups": len(entries_by_group),
+                        "drift": len(drift), "missing": len(missing),
+                        "path": out_path},
         }
 
     # ------------------------------------------------------------------
