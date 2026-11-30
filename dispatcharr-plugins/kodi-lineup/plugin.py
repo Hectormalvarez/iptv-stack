@@ -22,6 +22,7 @@ import yaml
 from apps.channels.models import (
     Channel,
     ChannelGroup,
+    ChannelOverride,
     ChannelProfile,
     ChannelProfileMembership,
     ChannelStream,
