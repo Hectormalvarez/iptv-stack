@@ -328,3 +328,20 @@ ffmpeg -y -ss 5 -i http://localhost:9191/proxy/ts/stream/<hash> -frames:v 1 /tmp
 `git checkout legacy/pre-rewrite-2026-11-07` restores every script, doc and config exactly as it
 was. Store plugins are inert when disabled, so a bad adoption is a toggle, not a rebuild. The
 off-repo tarball (`/mnt/storage/backups/iptv-stack/code/`) covers a lost repo.
+
+**Gate 5 PASSED 2026-11-30 — `event_wire` (v0.1.8): the last policy crontab entry is gone.**
+
+- `event_wire_report` / `event_wire_apply` port `label-event-slots.py`'s rule (fixture name off
+  the primary stream → `ChannelOverride.name`, empty slots fall back to the curated generic
+  name) — parity on the decisions: 19 labelled / 18 empty / **0 pending** in both.
+- The daily recurrence moved in-app: `kodi_lineup_event_wire` runs `event_wire_apply` on a
+  Celery beat interval (12 h), armed by the plugin's `update_schedule` action and stored
+  settings — the epg-janitor watchdog pattern. Verified: the beat row is enabled with the
+  12-hour interval, and the task path resolves to the plugin's code.
+- Retired in the same commit: `scripts/label-event-slots.py` deleted, the daily 09:00 crontab
+  entry removed. **The host crontab now carries exactly one iptv entry: the 08:30
+  `verify-stack.sh` ops check. The rewrite's "no policy in crontab" end state is reached.**
+- Remaining scripts: `audit-stream-quality.py` + `apply-stream-quality.py` (manual audit pair;
+  the store's replacement was disqualified — ADR-0003), `build-kodi-profile.py` (reference
+  until lineuparr write-mode is proven), `swap-provider.py` (staged), `sync-vod.sh` (ops).
+
