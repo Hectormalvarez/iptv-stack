@@ -144,6 +144,17 @@ Order chosen so each step is independently verifiable:
   preview diff is empty; parking (896 in No Guide + dummy EPG) is untouched by lineuparr's sync
   path as long as `apply_epg_match` is never invoked.
 
+**Step 6 update — deployed and enabled 2026-11-30** (`lineuparr 1.26.3052143`, dry-run only):
+
+- Deployed via `deploy-plugins.sh`; the one restart cut the stream for a few seconds and the
+  box was put straight back on the channel it was watching (`US: Telemundo 51 (WSCV) Miami`,
+  channelid 1996) — `speed: 1` verified.
+- Configured dry-run-only: `lineup_file: /data/lineup.json`, profile `Kodi`,
+  `preserve_existing_streams: true`, `dry_run_mode: true`, telemetry off. Discovery shows
+  3 enabled plugins (epg-janitor, stream-mapparr, lineuparr); iptv-checker stays disabled.
+- Remaining: generate `/data/lineup.json` from `build-kodi-profile.py`'s rules, run
+  `Preview Channels`, and require the empty diff before `dry_run_mode` ever flips to false.
+
 **Step 4 — `event-channel-managarr` NOT adopted 2026-11-30 (mismatch, proof recorded):**
 
 - Source: ECM automates show/hide of event channels from dates parsed out of names, manages
