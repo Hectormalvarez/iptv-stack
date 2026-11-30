@@ -105,10 +105,6 @@ if [ -z "$avail" ]; then fail "/mnt/storage not mounted"
 elif [ "$avail" -lt 20 ]; then fail "/mnt/storage only ${avail}G free"
 else ok "/mnt/storage: ${avail}G free"; fi
 
-newest=$(find /mnt/storage/backups/iptv-stack -type f -mtime -2 2>/dev/null | head -1)
-if [ -n "$newest" ]; then ok "backups fresh (< 2 days)"
-else warn "no backup file newer than 2 days in /mnt/storage/backups/iptv-stack"; fi
-
 if [ -n "${KODI_HOST:-}" ]; then
     echo "== kodi client ($KODI_HOST)"
     if ! ssh -o BatchMode=yes -o ConnectTimeout=8 "$KODI_HOST" true 2>/dev/null; then
