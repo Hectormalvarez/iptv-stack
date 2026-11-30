@@ -241,9 +241,16 @@ since 2026-11-29).
   disabling the twin's membership (reversible, nothing deleted); CSV at
   `/data/exports/kodi_lineup_dedupe_*.csv`. All 27 pairs are true duplicates — same name, same
   streams, same `last_seen` — born from the provider listing a channel twice during bulk import.
-- **Decision pending (user):** apply the dedupe (disable 27 twins → profile 1,653 members),
-  then re-run the lineuparr preview, which should pass its empty-diff gate on the
-  de-duplicated `US_Kodi_lineup.json`. An ADR-0004 records the dedupe policy once approved.
+- **Decision pending (user):** ~~apply the dedupe~~ → **APPLIED 2026-11-30** (`dedupe_apply` +
+  `dedupe_cleanup`, v0.1.2): 27 twin memberships disabled, twins moved to `Removed Duplicates`,
+  profile **1,653 members**, duplicate pairs 0, nothing deleted. ADR-0004 records the policy.
+- **Gate PASSED 2026-11-30:** lineuparr dry run `0 created, 0 updated, 1,653 unchanged` against
+  the regenerated `US_Kodi_lineup.json` (`scripts/export-lineup-json.py`). Coverage displays
+  94 % — same 38 blank channels, smaller denominator (27 twins left the profile). Verified:
+  `verify-stack.sh` green on profile/containers/sources; box playing.
+- Remaining Phase 4: the rules-based `lineup.yml`/`lineup.json` generator (so the file is
+  policy, not a snapshot), then `epg_rebind`, `event_slot_wire`, `lineup_apply` — each with its
+  own dry-run gate.
 - `adr/0003` records the Phase 3 store-plugin outcome (three adopted, three rejected on
   evidence).
 
