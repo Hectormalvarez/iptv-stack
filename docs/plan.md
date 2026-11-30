@@ -155,6 +155,26 @@ Order chosen so each step is independently verifiable:
 - Remaining: generate `/data/lineup.json` from `build-kodi-profile.py`'s rules, run
   `Preview Channels`, and require the empty diff before `dry_run_mode` ever flips to false.
 
+**Step 6 gate run — 2026-11-30, `scripts/export-lineup-json.py` + dry-run `sync_channels`:**
+
+- The live profile exported as `US_Kodi_lineup.json` (inside the plugin dir, where
+  `_load_lineup` insists on reading it): 23 categories, 1,680 channels, no `CC_` names, so the
+  loader rewrites nothing. Settings pinned: `group_prefix: "none"` (blank would auto-derive a
+  prefix from the package name and create duplicate groups), `category_detail: normal`.
+- First dry-run: **0 created, 27 updated, 1,653 unchanged**. All 27 = duplicate channel names
+  within one group (two `VIP: IMAGEN TV HD`, two `VIP: CNN DOMESTICO`, two `NBA: NBA TV HD` —
+  the curated #322 plus a bulk-imported #2210 — and 23 `Sports: International` RAW twins).
+- After de-duplicating the export (lineuparr identifies channels by name+group, so twins are
+  ambiguous to it): **0 created, 12 updated, 1,641 unchanged** — the remaining 12 are the twin
+  pairs where the dry-run's unordered `.first()` lands on the other twin, so ANY number in the
+  JSON disagrees with one of them. A non-dry sync would renumber the wrong twin (e.g. move the
+  curated NBA TV off 322).
+- **Verdict: the empty-diff gate cannot pass while duplicate names exist inside groups.** That
+  is a real profile data-quality defect, found by the gate working as designed. Fixing it
+  (rename or merge the 27 twin pairs) is a Phase 4 `kodi-lineup` decision — it changes what
+  clients see, so it gets its own dry-run + review. Until then lineuparr stays dry-run-only and
+  `build-kodi-profile.py` remains the reference implementation.
+
 **Step 4 — `event-channel-managarr` NOT adopted 2026-11-30 (mismatch, proof recorded):**
 
 - Source: ECM automates show/hide of event channels from dates parsed out of names, manages
