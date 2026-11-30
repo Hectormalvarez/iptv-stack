@@ -41,6 +41,9 @@ picks:
   - usa network
   prefer:
   - 'us:'
+  exclude_extra:
+  - 4k
+  # 2026-11-30: the 4K bonus outranked the HD feed; provider 4K labels lie (invariants #9)
 - number: 202
   group: Entertainment
   aliases:
@@ -397,7 +400,9 @@ picks:
   group: 'Sports: NBA'
   aliases:
   - nba tv
-  prefer: []
+  prefer:
+  - 'nba:'
+  # 2026-11-30: the NBA: and VIP: twins tie on score; the NBA: feed is the curated one
 - number: 323
   group: 'Sports: MLB'
   aliases:
