@@ -1,6 +1,6 @@
 {
   "name": "kodi-lineup",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Curated-lineup policy for the Kodi profile: duplicate resolution, numbering, EPG binding rules, event-slot rules. The one hand-written plugin - everything here is policy that is ours (adr/0001).",
   "author": "iptv-stack",
   "license": "MIT",
@@ -64,6 +64,14 @@
       "description": "Dry-run port of remap-epg.py: call-sign + region-aware EPG rebinds and wrong-region unbinds, CSV report. Read-only.",
       "button_variant": "outline",
       "button_color": "blue"
+    },
+    {
+      "id": "epg_rebind_apply",
+      "label": "EPG Rebind Apply",
+      "button_label": "🔎 EPG Rebind Apply",
+      "description": "Write the rebind plan to ChannelOverride (durable). Report must be run first; re-running it after must show zero planned.",
+      "button_variant": "filled",
+      "button_color": "orange"
     }
   ]
 }

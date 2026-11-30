@@ -56,7 +56,7 @@ def _group_name(channel):
 
 class Plugin:
     name = "kodi-lineup"
-    version = "0.1.5"
+    version = "0.1.6"
     description = ("Curated-lineup policy for the Kodi profile: duplicate resolution, "
                    "numbering, EPG binding rules, event-slot rules.")
     author = "iptv-stack"
@@ -120,6 +120,8 @@ class Plugin:
             return self.dedupe_cleanup(logger)
         if action == "lineup_preview":
             return self.lineup_preview(logger)
+        if action == "epg_rebind_apply":
+            return self.epg_rebind_apply(logger)
         if action == "epg_rebind_report":
             return self.epg_rebind_report(logger)
         if action == "lineup_generate":
@@ -420,6 +422,81 @@ class Plugin:
             "results": {"entries": total, "groups": len(entries_by_group),
                         "drift": len(drift), "missing": len(missing),
                         "path": out_path},
+        }
+
+    # ------------------------------------------------------------------
+    def epg_rebind_apply(self, logger):
+        """Apply the rebind plan: ChannelOverride rows for every planned rebind
+        and every wrong-region unbind (pointed at the durable NO GUIDE dummy).
+        Creates the NO GUIDE source/entry once if missing, exactly as the
+        script does. Re-running the report afterwards must show zero planned."""
+        from apps.epg.models import EPGData, EPGSource
+
+        locals_src = EPGSource.objects.filter(name="EPGSHARE-US-LOCALS").first()
+        noguid_src = EPGSource.objects.filter(name="NO GUIDE").first()
+        noguid_epg = (EPGData.objects.filter(epg_source=noguid_src).first()
+                      if noguid_src else None)
+        noguid_tvg = str(getattr(noguid_epg, "tvg_id", "") or "")
+
+        index = defaultdict(dict)
+        call_index = {}
+        for epg in EPGData.objects.all().only("tvg_id", "epg_source"):
+            tvg = epg.tvg_id
+            if not tvg:
+                continue
+            country = tvg.rsplit(".", 1)[-1].lower()
+            key = epg_policy.norm(tvg)
+            if epg_policy.better_candidate(tvg, index[key].get(country)):
+                index[key][country] = tvg
+            if locals_src and epg.epg_source_id == locals_src.id:
+                call = epg_policy.call_from_tvg(tvg)
+                if call:
+                    cur = call_index.get(call)
+                    if cur is None or ("-dt." in tvg.lower()
+                                       and "-dt." not in cur.lower()):
+                        call_index[call] = tvg
+
+        channels = (Channel.objects.filter(hidden_from_output=False)
+                    .select_related("channel_group", "override__epg_data"))
+        planned, unbinds = [], []
+        for ch in channels.iterator():
+            current = ch.effective_epg_data_obj
+            cur_tvg = str(getattr(current, "tvg_id", "") or "")
+            verdict = epg_policy.plan_for_channel(
+                ch.name, _group_name(ch), cur_tvg, noguid_tvg, index, call_index)
+            if verdict[0] == "rebind":
+                planned.append((ch, verdict[1]))
+            elif verdict[0] == "unbind":
+                unbinds.append(ch)
+
+        if noguid_src is None:
+            noguid_src = EPGSource.objects.create(
+                name="NO GUIDE", source_type="dummy", is_active=False)
+        if noguid_epg is None:
+            noguid_epg = EPGData.objects.create(
+                epg_source=noguid_src, tvg_id="no-guide", name="No guide data")
+
+        cache, updated, cleared = {}, 0, 0
+        for ch, target in planned:
+            if target not in cache:
+                cache[target] = EPGData.objects.filter(tvg_id=target).first()
+            epg = cache[target]
+            if epg is None:
+                continue
+            ChannelOverride.objects.update_or_create(
+                channel=ch, defaults={"epg_data": epg})
+            updated += 1
+        for ch in unbinds:
+            ChannelOverride.objects.update_or_create(
+                channel=ch, defaults={"epg_data": noguid_epg})
+            cleared += 1
+
+        return {
+            "status": "ok",
+            "message": ("EPG rebind applied: %d channels remapped, %d wrong-region "
+                        "bindings blanked (via ChannelOverride - durable across syncs)"
+                        % (updated, cleared)),
+            "results": {"remapped": updated, "blanked": cleared},
         }
 
     # ------------------------------------------------------------------
