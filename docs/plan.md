@@ -126,6 +126,24 @@ Order chosen so each step is independently verifiable:
   not scheduled. Note for the record: during the probe run RedZone's player dropped to
   `speed: 0` once (connection contention, exactly the invariant #3 risk) and was re-opened.
 
+**Step 6 — `lineuparr` reviewed 2026-11-30; adoption deferred (TV in use):**
+
+- Best fit of the six: it consumes a declarative **lineup file** (JSON) and maintains groups +
+  channel numbers + profile memberships — and it writes numbers to **`ChannelOverride.channel_number`**
+  (`plugin.py:1060-1061`), leaving provider-owned `Channel.channel_number` alone. Invariant #5
+  honoured by design. It has a real `dry_run_mode` and a "Preview Channels (dry run, nothing
+  was written)" action.
+- Conditions before any `full_sync`: (1) never run `apply_epg_match` / `apply_stream_match` on
+  the curated profile — EPG binding and stream attachment are owned elsewhere; (2) the lineup
+  JSON must be generated from `build-kodi-profile.py`'s rules (the `lineup.yml` idea in JSON
+  form — a Phase 4 artifact); (3) the gate is an **empty preview diff** against today's 1,680 /
+  24-group profile, identical in spirit to Phase 4's `lineup_preview`.
+- Deployment deferred: `deploy-plugins.sh` restarts Dispatcharr, which would cut the live
+  stream. Source review is done; install + configure + preview happen when the TV is free.
+- Consequence either way: `build-kodi-profile.py` stays the reference implementation until the
+  preview diff is empty; parking (896 in No Guide + dummy EPG) is untouched by lineuparr's sync
+  path as long as `apply_epg_match` is never invoked.
+
 **Step 4 — `event-channel-managarr` NOT adopted 2026-11-30 (mismatch, proof recorded):**
 
 - Source: ECM automates show/hide of event channels from dates parsed out of names, manages
