@@ -1,8 +1,8 @@
 # Rewrite plan
 
-**Status:** Phase 2 (strip) in progress — dead scripts and the watchstate service deleted
-2026-11-29; gate not yet run. The full contract lives in [scope.md](scope.md).
-
+**Status:** Phases 0-5 complete (2026-11-30). Phase 4's remaining tail: write-mode enablement
+for lineuparr (already proven once), then `epg_rebind`/`event_slot_wire` write-mode if ever
+needed again. The full contract lives in [scope.md](scope.md).
 | Phase | Goal | Exit criteria |
 |---|---|---|
 | **0** | Freeze the legacy tree | tag `legacy/pre-rewrite-2026-11-07`, branch `legacy/scripts-pre-rewrite`, both pushed, tarball off-repo — **done 2026-11-07** |
@@ -345,3 +345,21 @@ off-repo tarball (`/mnt/storage/backups/iptv-stack/code/`) covers a lost repo.
   the store's replacement was disqualified — ADR-0003), `build-kodi-profile.py` (reference
   until lineuparr write-mode is proven), `swap-provider.py` (staged), `sync-vod.sh` (ops).
 
+
+**Phase 5 COMPLETE 2026-11-30:**
+
+- `memory-bank/` and `docs/reference.md` deleted (history preserved at the legacy tag; their
+  durable facts live in `invariants.md`).
+- `README.md` rewritten around plugins, `docs/` and `adr/`; the legacy script table and the
+  backup/watchstate prose are gone.
+- `.clinerules` aligned: the legacy-docs paragraph removed, the test command corrected to the
+  host-run unittest suite, plugin source re-reads added as rule #7.
+- `sync-vod.sh` and the Kodi deploy moved to `ops/` (`deploy-kodi.sh`, repo-root-relative
+  paths, invariant references updated).
+- Remaining scripts and their standing: `verify-stack.sh` (gate), `deploy-plugins.sh` +
+  `export-lineup-json.py` (tooling), `audit-stream-quality.py` + `apply-stream-quality.py`
+  (manual audit pair - the store's replacement was disqualified, ADR-0003;
+  kodi-lineup absorbs probing when built), `build-kodi-profile.py` (reference until
+  lineuparr write-mode has run against real drift), `swap-provider.py` (staged).
+- Verification at close: 49 host-run tests green; `verify-stack.sh` green on
+  profile/containers/sources; host crontab: one ops entry; the box playing.

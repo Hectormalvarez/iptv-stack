@@ -30,8 +30,8 @@ No policy in crontab. No `docker exec … manage.py shell` heredocs. Decision: `
 | 8 | Key-based ssh to the box restored; `Epg16.db` verified; hostname settled as `k5320` | 2 | **done 2026-11-29** |
 | 9 | Six store plugins adopted, one commit each; script **and** its cron entry die together | 3 | **All 6 decided:** `epg-janitor` + `stream-mapparr` + `lineuparr` (dry-run) live; `underfed` blocked; `event-channel-managarr` mismatched; `iptv-checker` disabled (proxy bypass); **lineuparr's empty-diff gate blocked by 27 duplicate-name channel pairs** — Phase 4 fixes them first (plan.md) |
 | 10 | `kodi-lineup` plugin: `plugin.json`, `plugin.py`, `lineup.yml`, `names.py`, `policy.py`, host-run `tests/` | 4 | **live v0.1.2** — `profile_status` / `dedupe_report` / `dedupe_apply` / `dedupe_cleanup`; 27 twins resolved (ADR-0004); lineuparr gate **passed** (0/0/1,653); lineup rules + remaining actions next |
-| 11 | Retire: delete `memory-bank/` + `docs/reference.md`, rewrite `README.md` + `.clinerules` | 5 | pending |
-| 12 | `sync-vod.sh` and `kodi/deploy.sh` move to `ops/`; the deploy push becomes non-interactive | 5 | pending |
+| 11 | Retire: delete `memory-bank/` + `docs/reference.md`, rewrite `README.md` + `.clinerules` | 5 | **done 2026-11-30** — legacy docs deleted, README + `.clinerules` rewritten |
+| 12 | `sync-vod.sh` and `kodi/deploy.sh` move to `ops/`; the deploy push becomes non-interactive | 5 | **done 2026-11-30** — `ops/sync-vod.sh`, `ops/deploy-kodi.sh` (key-based ssh) |
 
 ## 3. Out of scope
 
