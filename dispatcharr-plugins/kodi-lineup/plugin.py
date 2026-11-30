@@ -27,6 +27,7 @@ from apps.channels.models import (
     ChannelStream,
 )
 
+from . import epg_policy as epg_policy
 from . import names as names_mod
 from . import policy as policy_mod
 
