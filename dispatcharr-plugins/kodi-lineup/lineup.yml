@@ -1,0 +1,765 @@
+profile: Kodi
+no_guide:
+  group: No Guide
+  base: 9001
+picks:
+- number: 101
+  group: Austin Local
+  aliases:
+  - kxan
+  prefer:
+  - 'us:'
+- number: 102
+  group: Austin Local
+  aliases:
+  - ktbc
+  - fox 7 hd [austin]
+  prefer: []
+- number: 103
+  group: Austin Local
+  aliases:
+  - keye
+  prefer: []
+- number: 104
+  group: Austin Local
+  aliases:
+  - abc 13 (ktrk)
+  prefer: []
+- number: 105
+  group: Austin Local
+  aliases:
+  - pbs hd
+  prefer: []
+- number: 106
+  group: Austin Local
+  aliases:
+  - spectrum news austin
+  prefer: []
+- number: 201
+  group: Entertainment
+  aliases:
+  - usa network
+  prefer:
+  - 'us:'
+- number: 202
+  group: Entertainment
+  aliases:
+  - tnt hd
+  prefer:
+  - 'us:'
+- number: 203
+  group: Entertainment
+  aliases:
+  - tbs hd
+  prefer:
+  - 'us:'
+- number: 204
+  group: Entertainment
+  aliases:
+  - fx hd
+  prefer:
+  - 'us:'
+- number: 205
+  group: Entertainment
+  aliases:
+  - fxx hd
+  prefer:
+  - 'us:'
+- number: 206
+  group: Entertainment
+  aliases:
+  - amc hd
+  prefer:
+  - 'us:'
+- number: 207
+  group: Entertainment
+  aliases:
+  - bbc america
+  prefer:
+  - 'us:'
+- number: 208
+  group: Entertainment
+  aliases:
+  - comedy central
+  prefer:
+  - 'us:'
+- number: 209
+  group: Entertainment
+  aliases:
+  - syfy hd
+  prefer:
+  - 'us:'
+- number: 210
+  group: Entertainment
+  aliases:
+  - bravo hd
+  prefer:
+  - 'us:'
+- number: 211
+  group: Entertainment
+  aliases:
+  - e! entertainment
+  prefer:
+  - 'us:'
+- number: 212
+  group: Entertainment
+  aliases:
+  - tlc hd
+  prefer:
+  - 'us:'
+- number: 213
+  group: Entertainment
+  aliases:
+  - hgtv
+  prefer:
+  - 'us:'
+- number: 214
+  group: Entertainment
+  aliases:
+  - food network
+  prefer:
+  - 'us:'
+- number: 215
+  group: Entertainment
+  aliases:
+  - discovery hd
+  prefer:
+  - 'us:'
+- number: 216
+  group: Entertainment
+  aliases:
+  - history hd
+  prefer:
+  - 'us:'
+- number: 217
+  group: Entertainment
+  aliases:
+  - a&e hd
+  prefer:
+  - 'us:'
+- number: 218
+  group: Entertainment
+  aliases:
+  - lifetime hd
+  prefer:
+  - 'us:'
+- number: 219
+  group: Entertainment
+  aliases:
+  - hallmark hd
+  prefer:
+  - 'us:'
+- number: 220
+  group: Entertainment
+  aliases:
+  - trutv
+  prefer:
+  - 'us:'
+- number: 221
+  group: Entertainment
+  aliases:
+  - tv land
+  prefer:
+  - 'us:'
+- number: 222
+  group: Entertainment
+  aliases:
+  - investigation discovery
+  prefer:
+  - 'us:'
+- number: 223
+  group: Entertainment
+  aliases:
+  - national geographic
+  prefer:
+  - 'us:'
+- number: 224
+  group: Entertainment
+  aliases:
+  - animal planet
+  prefer:
+  - 'us:'
+- number: 225
+  group: Entertainment
+  aliases:
+  - travel channel
+  prefer:
+  - 'us:'
+- number: 226
+  group: Entertainment
+  aliases:
+  - freeform east
+  prefer:
+  - 'us:'
+- number: 227
+  group: Entertainment
+  aliases:
+  - oxygen hd
+  prefer:
+  - 'us:'
+- number: 228
+  group: Entertainment
+  aliases:
+  - we tv
+  prefer:
+  - 'us:'
+- number: 229
+  group: Entertainment
+  aliases:
+  - ifc hd
+  prefer:
+  - 'us:'
+- number: 230
+  group: Entertainment
+  aliases:
+  - sundance hd
+  prefer:
+  - 'us:'
+- number: 231
+  group: Entertainment
+  aliases:
+  - bet hd
+  prefer:
+  - 'us:'
+- number: 232
+  group: Entertainment
+  aliases:
+  - cmt hd
+  prefer:
+  - 'us:'
+- number: 233
+  group: Entertainment
+  aliases:
+  - mtv live
+  prefer:
+  - 'us:'
+- number: 234
+  group: Entertainment
+  aliases:
+  - cooking channel
+  prefer:
+  - 'us:'
+- number: 235
+  group: Entertainment
+  aliases:
+  - destination america
+  prefer:
+  - 'us:'
+- number: 236
+  group: Entertainment
+  aliases:
+  - magnolia
+  prefer:
+  - 'us:'
+- number: 237
+  group: Entertainment
+  aliases:
+  - reelz
+  prefer:
+  - 'us:'
+- number: 238
+  group: Entertainment
+  aliases:
+  - motortrend
+  prefer:
+  - 'us:'
+- number: 239
+  group: Entertainment
+  aliases:
+  - outdoor channel
+  prefer:
+  - 'us:'
+- number: 301
+  group: Sports
+  aliases:
+  - espn hd
+  prefer:
+  - 'us:'
+- number: 302
+  group: Sports
+  aliases:
+  - espn 2
+  prefer:
+  - 'us:'
+- number: 303
+  group: Sports
+  aliases:
+  - espn news
+  prefer:
+  - 'us:'
+- number: 304
+  group: Sports
+  aliases:
+  - espn usa
+  prefer:
+  - 'us:'
+- number: 305
+  group: Sports
+  aliases:
+  - cbs sports network
+  prefer:
+  - 'us:'
+- number: 306
+  group: Sports
+  aliases:
+  - fox sports 1 hd
+  prefer:
+  - 'us:'
+- number: 307
+  group: Sports
+  aliases:
+  - fox sports 2 hd
+  prefer:
+  - 'us:'
+- number: 308
+  group: Sports
+  aliases:
+  - bein sports hd
+  prefer:
+  - 'us:'
+- number: 309
+  group: Sports
+  aliases:
+  - spectrum sports 1
+  prefer:
+  - 'us:'
+- number: 310
+  group: Sports
+  aliases:
+  - yes network
+  prefer:
+  - 'us:'
+- number: 311
+  group: Sports
+  aliases:
+  - sportsnet new york
+  prefer:
+  - 'us:'
+- number: 312
+  group: Sports
+  aliases:
+  - msg hd
+  prefer:
+  - 'us:'
+- number: 313
+  group: Sports
+  aliases:
+  - bally sports ohio
+  prefer:
+  - 'us:'
+- number: 314
+  group: Sports
+  aliases:
+  - premier league
+  prefer:
+  - 'us:'
+- number: 315
+  group: Sports
+  aliases:
+  - willow cricket hd
+  prefer:
+  - 'us:'
+- number: 316
+  group: Sports
+  aliases:
+  - ufc hd
+  prefer:
+  - 'us:'
+- number: 317
+  group: Sports
+  aliases:
+  - wwe hd
+  prefer:
+  - 'us:'
+- number: 318
+  group: Sports
+  aliases:
+  - fight sports
+  prefer: []
+- number: 319
+  group: Sports
+  aliases:
+  - sky sports f1
+  prefer: []
+- number: 321
+  group: 'Sports: NFL'
+  aliases:
+  - nfl network
+  prefer:
+  - 'us:'
+- number: 325
+  group: 'Sports: NFL'
+  aliases:
+  - nfl redzone
+  prefer:
+  - 'us:'
+- number: 322
+  group: 'Sports: NBA'
+  aliases:
+  - nba tv
+  prefer: []
+- number: 323
+  group: 'Sports: MLB'
+  aliases:
+  - mlb network
+  prefer:
+  - 'us:'
+- number: 324
+  group: 'Sports: NHL'
+  aliases:
+  - nhl network
+  prefer:
+  - 'us:'
+- number: 326
+  group: 'Sports: College'
+  aliases:
+  - sec network
+  prefer:
+  - 'us:'
+- number: 327
+  group: 'Sports: College'
+  aliases:
+  - acc network
+  prefer:
+  - 'us:'
+- number: 328
+  group: 'Sports: College'
+  aliases:
+  - big ten network
+  prefer:
+  - 'us:'
+- number: 331
+  group: 'Sports: Golf & Tennis'
+  aliases:
+  - golf channel
+  prefer:
+  - 'us:'
+- number: 332
+  group: 'Sports: Golf & Tennis'
+  aliases:
+  - tennis channel
+  prefer:
+  - 'us:'
+- number: 401
+  group: News
+  aliases:
+  - cnn hd
+  prefer:
+  - 'us:'
+- number: 402
+  group: News
+  aliases:
+  - fox news hd
+  prefer:
+  - 'us:'
+- number: 403
+  group: News
+  aliases:
+  - msnbc hd
+  prefer:
+  - 'us:'
+- number: 404
+  group: News
+  aliases:
+  - cnbc hd
+  prefer:
+  - 'us:'
+- number: 405
+  group: News
+  aliases:
+  - bloomberg hd
+  prefer:
+  - 'us:'
+- number: 406
+  group: News
+  aliases:
+  - newsmax
+  prefer:
+  - 'us:'
+- number: 407
+  group: News
+  aliases:
+  - hln hd
+  prefer:
+  - 'us:'
+- number: 408
+  group: News
+  aliases:
+  - weather channel
+  prefer:
+  - 'us:'
+- number: 409
+  group: News
+  aliases:
+  - bbc world news
+  prefer: []
+- number: 501
+  group: Kids
+  aliases:
+  - nickelodeon
+  prefer:
+  - 'us:'
+- number: 502
+  group: Kids
+  aliases:
+  - nick jr
+  prefer:
+  - 'us:'
+- number: 503
+  group: Kids
+  aliases:
+  - disney channel
+  prefer:
+  - 'us:'
+- number: 504
+  group: Kids
+  aliases:
+  - disney jr
+  prefer:
+  - 'us:'
+- number: 505
+  group: Kids
+  aliases:
+  - cartoon network
+  prefer:
+  - 'us:'
+- number: 506
+  group: Kids
+  aliases:
+  - boomerang hd
+  prefer:
+  - 'us:'
+- number: 507
+  group: Kids
+  aliases:
+  - pbs kids
+  prefer:
+  - 'us:'
+- number: 601
+  group: Movies
+  aliases:
+  - starz hd
+  prefer:
+  - 'us:'
+- number: 602
+  group: Movies
+  aliases:
+  - showtime hd
+  prefer:
+  - 'us:'
+- number: 603
+  group: Movies
+  aliases:
+  - movieplex hd
+  prefer:
+  - 'us:'
+- number: 604
+  group: Movies
+  aliases:
+  - tcm hd
+  prefer:
+  - 'us:'
+- number: 701
+  group: Spanish
+  aliases:
+  - univision23
+  prefer:
+  - 'us:'
+- number: 702
+  group: Spanish
+  aliases:
+  - telemundo 51
+  prefer:
+  - 'us:'
+- number: 703
+  group: Spanish
+  aliases:
+  - fox deportes
+  prefer:
+  - 'us:'
+- number: 704
+  group: Spanish
+  aliases:
+  - tudn zona
+  prefer:
+  - 'us:'
+events:
+- number: 341
+  group: 'Sports: NBA'
+  provider: 'NBA 06 :'
+  name: NBA Live 1
+- number: 342
+  group: 'Sports: NBA'
+  provider: 'NBA 07 :'
+  name: NBA Live 2
+- number: 343
+  group: 'Sports: NBA'
+  provider: 'NBA 08 :'
+  name: NBA Live 3
+- number: 344
+  group: 'Sports: NBA'
+  provider: 'NBA 09 :'
+  name: NBA Live 4
+- number: 345
+  group: 'Sports: NBA'
+  provider: 'NBA 11 :'
+  name: NBA Live 5
+- number: 346
+  group: 'Sports: NBA'
+  provider: 'NBA 12 :'
+  name: NBA Live 6
+- number: 347
+  group: 'Sports: NBA'
+  provider: 'NBA 13 :'
+  name: NBA Live 7
+- number: 348
+  group: 'Sports: NBA'
+  provider: 'NBA 14 :'
+  name: NBA Live 8
+- number: 349
+  group: 'Sports: NBA'
+  provider: 'NBA 15 :'
+  name: NBA Live 9
+- number: 351
+  group: 'Sports: NFL'
+  provider: NFL  | 01 -
+  name: NFL Live 1
+- number: 352
+  group: 'Sports: NFL'
+  provider: NFL  | 02 -
+  name: NFL Live 2
+- number: 353
+  group: 'Sports: NFL'
+  provider: NFL  | 03 -
+  name: NFL Live 3
+- number: 354
+  group: 'Sports: NFL'
+  provider: NFL  | 04 -
+  name: NFL Live 4
+- number: 355
+  group: 'Sports: NFL'
+  provider: NFL  | 05 -
+  name: NFL Live 5
+- number: 356
+  group: 'Sports: NFL'
+  provider: NFL  | 06 -
+  name: NFL Live 6
+- number: 357
+  group: 'Sports: NFL'
+  provider: NFL  | 07 -
+  name: NFL Live 7
+- number: 358
+  group: 'Sports: NFL'
+  provider: NFL  | 08 -
+  name: NFL Live 8
+- number: 359
+  group: 'Sports: NFL'
+  provider: NFL  | 09 -
+  name: NFL Live 9
+- number: 360
+  group: 'Sports: NFL'
+  provider: NFL  | 10 -
+  name: NFL Live 10
+- number: 361
+  group: 'Sports: NFL'
+  provider: NFL  | 11 -
+  name: NFL Live 11
+- number: 362
+  group: 'Sports: NFL'
+  provider: NFL  | 12 -
+  name: NFL Live 12
+- number: 363
+  group: 'Sports: NFL'
+  provider: NFL  | 13 -
+  name: NFL Live 13
+- number: 364
+  group: 'Sports: NFL'
+  provider: NFL  | 14 -
+  name: NFL Live 14
+- number: 365
+  group: 'Sports: NFL'
+  provider: NFL  | 15 -
+  name: NFL Live 15
+- number: 366
+  group: 'Sports: NFL'
+  provider: NFL  | 16 -
+  name: NFL Live 16
+- number: 367
+  group: 'Sports: MLB'
+  provider: 'MLB 18:'
+  name: MLB Live 1
+imports:
+- matchers:
+  - SPORT ON AIR
+  group: 'Sports: International'
+  base: 2701
+- matchers:
+  - US| SPORT
+  - BALLY
+  group: 'Sports: Networks'
+  base: 2001
+- matchers:
+  - NBA
+  group: 'Sports: NBA'
+  base: 2201
+- matchers:
+  - NFL
+  group: 'Sports: NFL'
+  base: 2251
+- matchers:
+  - MLB
+  group: 'Sports: MLB'
+  base: 2301
+- matchers:
+  - NHL
+  group: 'Sports: NHL'
+  base: 2351
+- matchers:
+  - NCAAF
+  - NCAAB
+  - BTN
+  group: 'Sports: College'
+  base: 2401
+- matchers:
+  - UEFA
+  - SOCCER
+  - FLO SPORTS
+  group: 'Sports: Soccer'
+  base: 2451
+- matchers:
+  - TENNIS
+  - GOLF
+  group: 'Sports: Golf & Tennis'
+  base: 2501
+- matchers:
+  - RACING
+  - MOTOR
+  - NASCAR
+  group: 'Sports: Motorsport'
+  base: 2551
+- matchers:
+  - UFC
+  - WWE
+  - BOXING
+  - FIGHT
+  group: 'Sports: Combat'
+  base: 2601
+- matchers:
+  - PARAMOUNT+ PPV
+  - ESPN+ PPV
+  - PPV EVENT
+  - B/R MAX
+  group: 'Sports: Events'
+  base: 3301
+- matchers:
+  - MX| MEXICO ⱽᴵᴾ
+  group: Mexico VIP
+  base: 1201
+- matchers:
+  - MX| MEXICO
+  group: Mexico
+  base: 801
+- matchers:
+  - MX| VIX
+  group: 'Mexico: VIX'
+  base: 841
