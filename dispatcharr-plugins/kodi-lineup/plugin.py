@@ -133,7 +133,7 @@ class Plugin:
                 m.save(update_fields=["enabled"])
                 disabled += 1
                 rows.append({"group": group, "name": name,
-                             "keep_number": int(keep.channel_number or 0),
+                             "keep_number": int(keep.channel.channel_number or 0),
                              "drop_number": int(ch.channel_number or 0),
                              "drop_id": ch.id})
 
