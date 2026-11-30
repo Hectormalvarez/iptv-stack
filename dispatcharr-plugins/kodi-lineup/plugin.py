@@ -16,13 +16,20 @@ import os
 from collections import defaultdict
 from datetime import datetime, timezone
 
-from apps.channels.models import ChannelProfile, ChannelProfileMembership, ChannelStream
+from apps.channels.models import (
+    Channel,
+    ChannelGroup,
+    ChannelProfile,
+    ChannelProfileMembership,
+    ChannelStream,
+)
 
 LOG_PREFIX = "[kodi-lineup]"
 PROFILE_NAME = "Kodi"
 EXPORT_DIR = "/data/exports"
 
 NO_GUIDE_GROUP = "No Guide"
+REMOVED_GROUP = "Removed Duplicates"
 
 
 def _enabled_members():
@@ -42,7 +49,7 @@ def _group_name(channel):
 
 class Plugin:
     name = "kodi-lineup"
-    version = "0.1.0"
+    version = "0.1.2"
     description = ("Curated-lineup policy for the Kodi profile: duplicate resolution, "
                    "numbering, EPG binding rules, event-slot rules.")
     author = "iptv-stack"
@@ -81,6 +88,8 @@ class Plugin:
             return self.dedupe_report(logger)
         if action == "dedupe_apply":
             return self.dedupe_apply(logger)
+        if action == "dedupe_cleanup":
+            return self.dedupe_cleanup(logger)
         return {"status": "error", "message": "unknown action: %s" % action}
 
     # ------------------------------------------------------------------
@@ -161,6 +170,38 @@ class Plugin:
             "results": {"disabled": disabled, "pairs": len(rows),
                         "remaining_duplicate_pairs": remaining,
                         "members": len(members_now), "csv": csv_path},
+        }
+
+    # ------------------------------------------------------------------
+    def dedupe_cleanup(self, logger):
+        """Move non-member channels that collide with an enabled member (same
+        name, same group) into the holding group. Completes the dedupe:
+        lineuparr identifies channels by (name, group) over CHANNELS, so a
+        disabled twin that still sits in the group breaks its lookup. The moved
+        channels keep every stream; nothing is deleted."""
+        members = _enabled_members()
+        member_keys = {(_group_name(m.channel), m.channel.name) for m in members}
+        member_ids = {m.channel.id for m in members}
+        group_names = {g for g, _ in member_keys}
+
+        holding, _ = ChannelGroup.objects.get_or_create(name=REMOVED_GROUP)
+        moved = []
+        candidates = (Channel.objects
+                      .filter(channel_group__name__in=group_names)
+                      .exclude(id__in=member_ids)
+                      .select_related("channel_group"))
+        for ch in candidates:
+            if (_group_name(ch), ch.name) in member_keys:
+                from_group = _group_name(ch)
+                ch.channel_group = holding
+                ch.save(update_fields=["channel_group"])
+                moved.append({"id": ch.id, "name": ch.name[:50],
+                              "from_group": from_group})
+        return {
+            "status": "ok",
+            "message": ("Cleanup: %d duplicate channels moved to '%s' | nothing deleted"
+                        % (len(moved), REMOVED_GROUP)),
+            "results": {"moved": len(moved), "holding_group": REMOVED_GROUP},
         }
 
     # ------------------------------------------------------------------
