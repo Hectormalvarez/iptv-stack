@@ -63,6 +63,32 @@ Order chosen so each step is independently verifiable:
 Per plugin: read its source (it runs with DB access), install, configure, run in preview mode,
 compare to the baseline, and delete the corresponding script **in the same commit**.
 
+**Step 1 — `epg-janitor` adopted 2026-11-30:**
+
+- Installed `1.26.2971931` — the newest release declaring 0.30.0 compatibility (newer ones need
+  ≥ v0.34.0 and ship `manifest_version: 1`, which 0.30.0's installer rejects). Deployed by
+  `scripts/deploy-plugins.sh` (registry-pinned version + sha256 verify + copy into
+  `dispatcharr/data/plugins/` + restart), commit `14f2d74`.
+- Enabled with settings in `PluginConfig` (key `epg-janitor`): profile `Kodi`;
+  `ignore_groups: No Guide` (the 896 parked channels are untouchable); sources scoped to
+  STRONG8K / EPGSHARE-US2 / EPGSHARE-US-LOCALS; thresholds 95; heal fallback = current source
+  only; watchdog ON (6 h interval, dummy source excluded); `share_usage_counts: false` — the
+  plugin's telemetry defaults to ON when the key is absent (`usage_client.py:329`).
+- Source review: every binding write goes to `Channel.epg_data` (`plugin.py:2058`, `:2927`),
+  never `ChannelOverride` — invariant #5 means M3U refresh wipes them. Our curated guides are
+  safe regardless: existing `ChannelOverride` rows shadow the plugin's writes via coalesce.
+  Telemetry verified benign: `{schema, install, plugin, counter, total}` to a stats worker only.
+- Parity run: scan = 776 with-EPG / 54 broken (scope respected); Preview Heal = 36 same-source
+  candidates ≥95, zero dummy rows; Apply Heal wrote the high-confidence fixes (spot-checked:
+  `16085`, `15926` now on their preview replacements with live programme data; control `15741`
+  untouched). Coverage **92 % → 95 %** (61 → 38 blank) and `verify-stack.sh` reads **healthy**
+  end to end for the first time.
+- The apply correctly refuses low-confidence proposals (30–87 skipped). The 38 remaining blanks
+  need cross-source / call-sign matching — `remap-epg.py`'s specialty, destined for
+  `kodi-lineup.epg_rebind` in Phase 4. **`remap-epg.py` and its Monday cron therefore stay
+  until Phase 4** — deleting them now would strand those channels with no fixer. This is a
+  deliberate deviation from "delete the script in the same commit", recorded here.
+
 ## Phase 4 — the `kodi-lineup` plugin
 
 `plugin.json`, `plugin.py`, `lineup.yml`, `names.py`, `policy.py`, plus `tests/`.
